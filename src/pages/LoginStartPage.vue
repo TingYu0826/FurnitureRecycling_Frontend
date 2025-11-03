@@ -11,34 +11,42 @@
       <section class="quick-login-block">
         <div class="quick-label">快速登入</div>
 
+        <!-- LINE 登入按鈕，點擊觸發 goLineLogin 方法 -->
         <button class="line-login-btn" @click="goLineLogin">
           <span class="line-btn-text">使用LINE帳號登入／註冊</span>
         </button>
       </section>
 
-      <!-- 底部兩顆按鈕 -->
+      <!-- 底部兩顆操作按鈕 -->
       <div class="action-row">
+        <!-- 返回上一步，觸發 goBack 方法 -->
         <button class="primary-solid-btn" @click="goBack">返回上一步</button>
+        <!-- 取消流程並回首頁，觸發 cancelFlow 方法 -->
         <button class="primary-outline-btn" @click="cancelFlow">取消</button>
       </div>
     </main>
 
-    <!-- 浮動元件 -->
+    <!-- 浮動元件：回頂部按鈕與 AI 聊天機器人 -->
     <ScrollTopButton />
     <FloatingChatbot />
   </div>
 </template>
 
 <script setup>
+// 匯入 vue-router 的路由方法
 import { useRouter } from 'vue-router'
+// 匯入共用流程條元件
 import ProcessSteps from '../components/common/ProcessSteps.vue'
+// 匯入回頂部按鈕元件
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
+// 匯入 AI 聊天機器人元件
 import FloatingChatbot from '../components/common/FloatingChatbot.vue'
 
+// 取得 router 實例
 const router = useRouter()
 
-/** 測試流程：
- * 直接當作 LINE 登入成功，帶去填寫會員資料頁
+/** LINE 登入流程：
+ * 測試用，直接導向註冊頁（視為登入成功）
  */
 function goLineLogin() {
   router.push('/register')
@@ -49,13 +57,14 @@ function goBack() {
   router.push('/')
 }
 
-/** 取消並回首頁 */
+/** 取消流程並回首頁 */
 function cancelFlow() {
   router.push('/')
 }
 </script>
 
 <style scoped>
+/* 登入頁外層容器，設定字型、顏色、背景 */
 .login-page-layout {
   background: #ffffff;
   font-family: "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
@@ -63,7 +72,7 @@ function cancelFlow() {
   line-height: 1.5;
 }
 
-/* 主內容：App.vue 已經有 Navbar fixed，因此不再需要特別 padding-top */
+/* 主內容區塊，置中並設定寬度與內距 */
 .login-content {
   max-width: 900px;
   width: 100%;
@@ -71,7 +80,7 @@ function cancelFlow() {
   padding: 20px 20px 40px;
 }
 
-/* ========== 頁面標題「會員登入」 ========== */
+/* 頁面主標題樣式 */
 .page-title {
   text-align: center;
   font-size: 48px;
@@ -82,12 +91,13 @@ function cancelFlow() {
   letter-spacing: 0.1em;
 }
 
-/* ========== 快速登入區塊 + LINE按鈕 ========== */
+/* 快速登入區塊外層 */
 .quick-login-block {
   max-width: 600px;
   margin: 0 auto 80px;
 }
 
+/* 快速登入標籤文字 */
 .quick-label {
   font-size: 20px;
   font-weight: 700;
@@ -95,7 +105,7 @@ function cancelFlow() {
   margin-bottom: 12px;
 }
 
-/* 綠色 LINE 按鈕 */
+/* LINE 登入按鈕樣式 */
 .line-login-btn {
   width: 100%;
   background-color: #30b148;
@@ -117,11 +127,12 @@ function cancelFlow() {
   filter: brightness(1.08);
 }
 
+/* 按鈕文字不換行 */
 .line-btn-text {
   white-space: nowrap;
 }
 
-/* ========== 底部兩顆按鈕 ========== */
+/* 底部操作按鈕區塊，橫向排列 */
 .action-row {
   display: flex;
   flex-wrap: wrap;
@@ -130,6 +141,7 @@ function cancelFlow() {
   justify-content: center;
 }
 
+/* 實心主色按鈕 */
 .primary-solid-btn {
   min-width: 220px;
   background-color: #1b43a6;
@@ -143,6 +155,7 @@ function cancelFlow() {
   transition: filter 0.2s ease;
 }
 
+/* 主色外框按鈕 */
 .primary-outline-btn {
   min-width: 220px;
   background-color: #fff;
@@ -156,12 +169,13 @@ function cancelFlow() {
   transition: filter 0.2s ease;
 }
 
+/* 按鈕 hover 效果 */
 .primary-solid-btn:hover,
 .primary-outline-btn:hover {
   filter: brightness(1.08);
 }
 
-/* ===== 響應式設計 ===== */
+/* 響應式設計：平板尺寸調整 */
 @media (max-width: 768px) {
   .login-content {
     padding: 16px 16px 32px;
@@ -196,6 +210,7 @@ function cancelFlow() {
   }
 }
 
+/* 響應式設計：手機尺寸調整 */
 @media (max-width: 480px) {
   .login-content {
     padding: 12px 12px 24px;

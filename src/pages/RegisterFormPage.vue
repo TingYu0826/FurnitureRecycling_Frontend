@@ -1,4 +1,5 @@
 <template>
+  <!-- 註冊頁面主容器 -->
   <div class="register-page-layout">
     <main class="register-content">
 
@@ -14,34 +15,28 @@
           </div>
 
           <div class="policy-body scrollable-text">
+            <!-- 條款內容 -->
             <p>版次：1.0　發布日期：2025 年 10 月 25 日</p>
-
             <p><strong>壹、目的</strong><br>
               本系統為協助市民進行大型家具清運申請服務，保障使用者個資安全與隱私權，特訂定本政策。
             </p>
-
             <p><strong>貳、適用範圍</strong><br>
               本政策適用於使用本系統（含 LINE 登入、案件登記）時之個資蒐集、處理與利用。
             </p>
-
             <p><strong>參、蒐集內容</strong><br>
               包含姓名、電話、電子郵件、LINE 授權資料等。
             </p>
-
             <p><strong>肆、使用目的</strong><br>
               1. 進行清運案件受理及通知。<br>
               2. 改善服務品質與系統安全。<br>
               3. 政府統計與研究用途。
             </p>
-
             <p><strong>伍、保存期間與地區</strong><br>
               資料於中華民國境內依法定需求保存，期滿後刪除或匿名化。
             </p>
-
             <p><strong>陸、權利</strong><br>
               您可依法申請查閱、刪除、更正個資。
             </p>
-
             <p><strong>聯絡方式</strong><br>
               recycle@gmail.com
             </p>
@@ -59,7 +54,7 @@
 
       <!-- ===== 表單 ===== -->
       <form class="form-block" @submit.prevent="handleSubmit">
-        <!-- 姓名 -->
+        <!-- 姓名欄位 -->
         <div class="form-row">
           <label class="form-label" for="name">姓名</label>
           <input
@@ -71,7 +66,7 @@
           />
         </div>
 
-        <!-- 電子郵件 -->
+        <!-- 電子郵件欄位 -->
         <div class="form-row">
           <label class="form-label" for="email">電子郵件</label>
           <input
@@ -83,7 +78,7 @@
           />
         </div>
 
-        <!-- 連絡電話 -->
+        <!-- 連絡電話欄位 -->
         <div class="form-row">
           <label class="form-label" for="phone">連絡電話</label>
           <input
@@ -112,6 +107,7 @@
             </label>
           </div>
 
+          <!-- 條款細則列表 -->
           <ol class="agreement-list">
             <li>
               本人同意將上述個人資料提供給平台服務(含平台會員系統相關服務)，
@@ -144,45 +140,52 @@
       </form>
     </main>
 
-    <!-- 回到頂部按鈕 -->
+    <!-- 回到頂部按鈕 (共用元件) -->
     <ScrollTopButton />
 
-    <!-- 浮動聊天機器人 -->
+    <!-- 浮動聊天機器人 (共用元件) -->
     <FloatingChatbot />
   </div>
 </template>
 
 <script setup>
+// Vue 3 Composition API
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { authState } from '@/stores/loginState.js'
+import { authState } from '../stores/loginState.js'
 import ProcessSteps from '../components/common/ProcessSteps.vue'
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 import FloatingChatbot from '../components/common/FloatingChatbot.vue'
 
+// 路由實例
 const router = useRouter()
 
-// ✅ 移除 address
+// 註冊表單資料
 const form = reactive({
-  name: '',
-  email: '',
-  phone: '',
-  agree: false
+  name: '',      // 姓名
+  email: '',     // 電子郵件
+  phone: '',     // 連絡電話
+  agree: false   // 條款同意
 })
 
+// 隱私權條款彈窗顯示狀態
 const showPolicy = ref(false)
 
+// 開啟隱私權條款彈窗
 function openPolicy() {
   showPolicy.value = true
 }
+// 關閉隱私權條款彈窗
 function closePolicy() {
   showPolicy.value = false
 }
+// 同意隱私權條款
 function confirmPolicy() {
   form.agree = true
   showPolicy.value = false
 }
 
+// 加入會員按鈕邏輯
 function joinMember() {
   // 檢查必填欄位
   if (!form.name.trim()) {
@@ -210,6 +213,7 @@ function joinMember() {
   alert('成功加入會員！')
 }
 
+// 下一步按鈕邏輯
 function nextStep() {
   if (!authState.isLoggedIn) {
     alert('請先加入會員才能進行下一步')
@@ -218,6 +222,7 @@ function nextStep() {
   router.push('/apply')
 }
 
+// 表單送出邏輯（僅呼叫加入會員）
 function handleSubmit() {
   joinMember()
 }

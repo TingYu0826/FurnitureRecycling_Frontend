@@ -1,6 +1,7 @@
 <template>
+  <!-- 首頁主體 -->
   <div class="home">
-    <!-- hero 藍色大標 -->
+    <!-- hero 藍色大標：首頁主標題 -->
     <section class="hero">
       <h1>大型廢棄家具清運線上申請</h1>
     </section>
@@ -8,12 +9,13 @@
     <!-- 區塊：服務說明 -->
     <section class="section-block">
       <div class="section-header-row">
+        <!-- 服務說明圖示 -->
         <img class="section-header-icon" :src="serviceIcon" alt="服務說明" />
         <span class="section-header-title">服務說明</span>
         <span class="section-header-arrow">▸</span>
       </div>
-
       <div class="section-body">
+        <!-- 服務說明文字 -->
         <p>親愛的市民大家好：</p>
         <p>預約登記案件者，清潔隊受件後會派員到定點清運。</p>
         <p>有受件清運的市民，請務必將大型家具拿去定點回收區，清潔隊將會在預約的時間到現場清運。</p>
@@ -25,12 +27,13 @@
     <!-- 區塊：申請須知 -->
     <section class="section-block">
       <div class="section-header-row">
+        <!-- 申請須知圖示 -->
         <img class="section-header-icon" :src="instructionsIcon" alt="申請須知" />
         <span class="section-header-title">申請須知</span>
         <span class="section-header-arrow">▸</span>
       </div>
-
       <div class="section-body">
+        <!-- 申請須知列表 -->
         <ol class="numbered-list">
           <li>
             因各區清潔隊收運量能不同，案件受理後將依簡訊或以員工通知確認。
@@ -48,12 +51,13 @@
     <!-- 區塊：申辦流程 -->
     <section class="section-block">
       <div class="section-header-row">
+        <!-- 申辦流程圖示 -->
         <img class="section-header-icon" :src="processIcon" alt="申辦流程" />
         <span class="section-header-title">申辦流程</span>
         <span class="section-header-arrow">▸</span>
       </div>
-
       <div class="section-body">
+        <!-- 申辦流程步驟列表 -->
         <ol class="step-list">
           <li class="step-item">
             <div class="step-circle">1</div>
@@ -61,14 +65,12 @@
               申請平台的會員，填寫個人資料註冊。
             </div>
           </li>
-
           <li class="step-item">
             <div class="step-circle">2</div>
             <div class="step-text">
               填寫清運申請內容後，送出，等待案件進行審核。
             </div>
           </li>
-
           <li class="step-item">
             <div class="step-circle">3</div>
             <div class="step-text">
@@ -80,37 +82,49 @@
       </div>
     </section>
 
-    <!-- 開始申辦按鈕 -->
+    <!-- 開始申辦按鈕：導向登入流程 -->
     <div class="cta-area">
       <button class="cta-btn" @click="goApply">
         開始申辦
       </button>
     </div>
 
-    <!-- 浮動組件 -->
+    <!-- 浮動組件：回頂部、聊天機器人 -->
     <ScrollTopButton />
     <FloatingChatbot />
   </div>
 </template>
 
 <script setup>
+// 匯入 Vue Router 用於頁面跳轉
 import { useRouter } from 'vue-router'
+// 匯入共用元件：回頂部按鈕、聊天機器人
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 import FloatingChatbot from '../components/common/FloatingChatbot.vue'
-
+// 匯入首頁區塊圖示
 import serviceIcon from '../assets/homepage/ServiceDescription-1.png'
 import instructionsIcon from '../assets/homepage/ApplicationInstructions-2.png'
 import processIcon from '../assets/homepage/ApplicationProcess-3.png'
 
+// 建立 router 實例
 const router = useRouter()
 
+// 申辦按鈕點擊事件，導向登入頁
 function goApply() {
-  // 你之前有說「開始申辦」其實要導去登入流程
-  router.push('/applicationpage')
+  // 「開始申辦」按鈕導向登入流程
+  router.push('/login')
 }
 </script>
 
 <style scoped>
+/*
+  HomePage.vue 樣式
+  1. 首頁主體、hero 標題
+  2. 卡片區塊、標題列、內容
+  3. 申辦流程步驟、CTA按鈕
+  4. 響應式設計 (RWD)
+*/
+
 .home {
   background: #ffffff;
   font-family: "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
