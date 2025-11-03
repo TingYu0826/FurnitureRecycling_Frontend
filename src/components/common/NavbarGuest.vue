@@ -1,39 +1,45 @@
 <template>
+  <!-- 導覽列外層，固定在最上方 -->
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 左邊LOGO：回首頁 -->
+      <!-- 左邊LOGO：點擊回首頁 -->
       <RouterLink to="/" class="logo">家具回收通</RouterLink>
 
-      <!-- 漢堡按鈕 (手機版) -->
+      <!-- 漢堡按鈕 (手機版顯示，控制選單開關) -->
       <button class="hamburger" @click="toggleMenu" :class="{ active: isMenuOpen }">
+        <!-- 三條線代表漢堡圖示 -->
         <span></span>
         <span></span>
         <span></span>
       </button>
 
-      <!-- 右邊登入/註冊 -->
+      <!-- 右邊登入/註冊選單，手機版下拉，桌機版橫排 -->
       <nav class="menu" :class="{ active: isMenuOpen }">
-        <RouterLink to="/applicationpage" class="menu-link login-pill" @click="closeMenu">
+        <!-- 點擊後會關閉選單 -->
+        <RouterLink to="/login" class="menu-link login-pill" @click="closeMenu">
           登入 ｜ 註冊
         </RouterLink>
       </nav>
     </div>
 
+    <!-- 分隔線，視覺區隔導覽列與內容 -->
     <div class="divider-line"></div>
   </header>
 </template>
 
 <script setup>
-import { RouterLink } from 'vue-router'
-import { ref } from 'vue'
+import { RouterLink } from 'vue-router' // 匯入 Vue Router 的 RouterLink 元件
+import { ref } from 'vue' // 匯入 Vue 的響應式 API
 
-// 漢堡選單狀態
+// 控制漢堡選單開關的狀態（手機版用）
 const isMenuOpen = ref(false)
 
+// 切換選單開關（點擊漢堡按鈕）
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value
 }
 
+// 關閉選單（點擊選單項目時）
 const closeMenu = () => {
   isMenuOpen.value = false
 }
@@ -56,11 +62,11 @@ const closeMenu = () => {
 .navbar {
   display: flex;
   justify-content: space-between;
-  align-items: center;          /* ← 改成置中對齊，桌機比較漂亮 */
+  align-items: center;          /* 置中對齊，桌機版美觀 */
   padding: 16px 20px 0;
 }
 
-/* 左邊 LOGO */
+/* 左邊 LOGO 樣式 */
 .logo {
   font-size: 32px;
   font-weight: 700;
@@ -70,7 +76,7 @@ const closeMenu = () => {
   text-decoration: none;
 }
 
-/* 右邊區塊 */
+/* 右邊選單區塊 */
 .menu {
   display: flex;
   gap: 32px;
@@ -98,7 +104,7 @@ const closeMenu = () => {
   text-decoration: none;
 }
 
-/* 漢堡按鈕 */
+/* 漢堡按鈕（手機版） */
 .hamburger {
   display: none;
   flex-direction: column;
@@ -121,6 +127,7 @@ const closeMenu = () => {
   transform-origin: center;
 }
 
+/* 漢堡按鈕展開動畫 */
 .hamburger.active span:nth-child(1) {
   transform: rotate(45deg) translate(5px, 5px);
 }
@@ -133,7 +140,7 @@ const closeMenu = () => {
   transform: rotate(-45deg) translate(7px, -6px);
 }
 
-/* 底下那條淡淡的分隔線 */
+/* 底下分隔線，導覽列與內容區隔 */
 .divider-line {
   border-top: 1px solid #1a1a1a20;
   margin: 16px 20px 0;
@@ -153,7 +160,7 @@ const closeMenu = () => {
     line-height: 1.2;
   }
 
-  /* 顯示漢堡按鈕 */
+  /* 顯示漢堡按鈕（手機版） */
   .hamburger {
     display: flex;
   }

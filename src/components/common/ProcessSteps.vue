@@ -1,12 +1,15 @@
 <template>
+  <!-- 申辦流程區塊 -->
   <section class="process-wrapper">
+    <!-- 標題 -->
     <h2 class="process-title">申辦流程</h2>
 
+    <!-- 流程步驟區塊 -->
     <div class="process-line-wrapper">
-      <!-- 藍色橫線 -->
+      <!-- 藍色橫線，作為步驟的底線 -->
       <div class="process-line"></div>
 
-      <!-- Step 1 -->
+      <!-- Step 1：登入／註冊 -->
       <div
           class="process-step"
           :class="{ 'step-active': activeStep >= 1 }"
@@ -15,7 +18,7 @@
         <div class="step-desc">登入／註冊</div>
       </div>
 
-      <!-- Step 2 -->
+      <!-- Step 2：清運申請填寫 -->
       <div
           class="process-step"
           :class="{ 'step-active': activeStep >= 2 }"
@@ -24,7 +27,7 @@
         <div class="step-desc">清運申請填寫</div>
       </div>
 
-      <!-- Step 3 -->
+      <!-- Step 3：案件成立 -->
       <div
           class="process-step"
           :class="{ 'step-active': activeStep >= 3 }"
@@ -37,8 +40,8 @@
 </template>
 
 <script setup>
+// 接收父元件傳入的 activeStep，代表目前進行到第幾步（1 / 2 / 3）
 defineProps({
-  // 目前進行到第幾步（1 / 2 / 3）
   activeStep: {
     type: Number,
     required: true
@@ -47,11 +50,13 @@ defineProps({
 </script>
 
 <style scoped>
+/* 申辦流程外層容器 */
 .process-wrapper {
   text-align: center;
   margin-bottom: 32px;
 }
 
+/* 流程標題 */
 .process-title {
   font-size: 32px;
   font-weight: 700;
@@ -61,7 +66,7 @@ defineProps({
   letter-spacing: 0.08em;
 }
 
-/* 外層容器：放水平線 + 3 個 step */
+/* 流程步驟外層容器：放水平線 + 3 個 step */
 .process-line-wrapper {
   position: relative;
   display: flex;
@@ -94,6 +99,7 @@ defineProps({
   max-width: 200px;
 }
 
+/* 步驟圓圈樣式 */
 .step-circle {
   width: 36px;
   height: 36px;
@@ -114,6 +120,7 @@ defineProps({
   color: #fff;
 }
 
+/* 步驟文字說明 */
 .step-desc {
   font-size: 14px;
   line-height: 1.4;
@@ -124,7 +131,7 @@ defineProps({
   white-space: nowrap;
 }
 
-/* RWD */
+/* RWD：平板尺寸 */
 @media (max-width: 768px) {
   .process-title {
     font-size: 24px;
@@ -151,6 +158,7 @@ defineProps({
   }
 }
 
+/* RWD：手機尺寸 */
 @media (max-width: 480px) {
   .process-title {
     font-size: 20px;

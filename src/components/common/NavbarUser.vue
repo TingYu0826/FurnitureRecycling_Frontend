@@ -1,24 +1,27 @@
 <template>
+  <!-- 導覽列外層，固定在最上方 -->
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 左邊 LOGO -->
+      <!-- 左邊 LOGO，點擊回首頁 -->
       <RouterLink to="/" class="logo">
         家具回收通
       </RouterLink>
 
       <!-- 桌機版選單（768px 以上顯示） -->
       <nav class="menu desktop-only">
+        <!-- 清運申請頁連結，路徑為 /apply，當前頁面高亮顯示 -->
         <RouterLink to="/apply" class="menu-link" :class="{ active: $route.path === '/apply' }">
           清運申請
           <div class="indicator" v-if="$route.path === '/apply'"></div>
         </RouterLink>
 
+        <!-- 案件查詢頁連結，路徑為 /cases，當前頁面高亮顯示 -->
         <RouterLink to="/cases" class="menu-link" :class="{ active: $route.path === '/cases' }">
           案件查詢
           <div class="indicator" v-if="$route.path === '/cases'"></div>
         </RouterLink>
 
-        <!-- ✅ 新增會員資料頁 -->
+        <!-- 會員資料頁連結，顯示使用者名稱，路徑為 /profile，當前頁面高亮顯示 -->
         <RouterLink
             to="/profile"
             class="profile-link"
@@ -28,12 +31,13 @@
           <div class="indicator" v-if="$route.path === '/profile'"></div>
         </RouterLink>
 
+        <!-- 登出按鈕 -->
         <button class="menu-pill" @click="logout">
           登出
         </button>
       </nav>
 
-      <!-- 手機版選單按鈕（768px 以下顯示） -->
+      <!-- 手機版選單按鈕（768px 以下顯示，控制選單開關） -->
       <button class="mobile-menu-btn mobile-only" @click="toggleMobileMenu">
         <span class="burger-line"></span>
         <span class="burger-line"></span>
@@ -41,11 +45,13 @@
       </button>
     </div>
 
+    <!-- 分隔線，視覺區隔導覽列與內容 -->
     <div class="divider-line"></div>
 
-    <!-- 手機版下拉選單 -->
+    <!-- 手機版下拉選單，展開時顯示 -->
     <transition name="fade">
       <nav v-if="showMobileMenu" class="mobile-menu-panel mobile-only">
+        <!-- 清運申請頁連結，點擊後關閉選單 -->
         <RouterLink
             to="/apply"
             class="mobile-item"
@@ -56,6 +62,7 @@
           <div class="mobile-indicator" v-if="$route.path === '/apply'"></div>
         </RouterLink>
 
+        <!-- 案件查詢頁連結，點擊後關閉選單 -->
         <RouterLink
             to="/cases"
             class="mobile-item"
@@ -66,7 +73,7 @@
           <div class="mobile-indicator" v-if="$route.path === '/cases'"></div>
         </RouterLink>
 
-        <!-- ✅ 手機版也加入會員資料 -->
+        <!-- 會員資料頁連結，點擊後關閉選單 -->
         <RouterLink
             to="/profile"
             class="mobile-item"
@@ -77,10 +84,12 @@
           <div class="mobile-indicator" v-if="$route.path === '/profile'"></div>
         </RouterLink>
 
+        <!-- 手機版顯示使用者名稱 -->
         <div class="mobile-hello">
           您好，{{ authState.userName || '使用者' }}
         </div>
 
+        <!-- 手機版登出按鈕 -->
         <button class="mobile-logout-btn" @click="handleMobileLogout">
           登出
         </button>
@@ -90,16 +99,19 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import { authState } from '../../stores/loginState.js'
+import { ref } from 'vue' // Vue 響應式 API
+import { RouterLink, useRouter } from 'vue-router' // Vue Router 元件與路由方法
+import { authState } from '../../stores/loginState.js' // 登入狀態管理
 
-const router = useRouter()
-const showMobileMenu = ref(false)
+const router = useRouter() // 路由實例
+const showMobileMenu = ref(false) // 手機選單開關狀態
 
+// 切換手機選單顯示/隱藏
 function toggleMobileMenu() {
   showMobileMenu.value = !showMobileMenu.value
 }
+
+// 關閉手機選單
 function closeMobileMenu() {
   showMobileMenu.value = false
 }

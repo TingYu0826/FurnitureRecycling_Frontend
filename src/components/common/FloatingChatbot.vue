@@ -1,15 +1,19 @@
 <template>
+  <!-- 浮動區域，包含客服機器人按鈕 -->
   <div class="floating-area">
+    <!-- 客服機器人按鈕，點擊後觸發 openChat 方法 -->
     <button class="chatbot-btn" @click="openChat">
+      <!-- 客服機器人圖示 -->
       <img :src="chatBotIcon" alt="客服機器人" class="chatbot-icon" />
     </button>
   </div>
 </template>
 
 <script setup>
+// 引入客服機器人圖示
 import chatBotIcon from '../../assets/homepage/AIChatBot.png'
 
-// 之後可以在這裡打開客服視窗、跳出對話框等等
+// 點擊按鈕時觸發，之後可在此打開客服視窗或跳出對話框
 function openChat() {
   // 目前先 console，避免报错
   console.log('open chatbot')
@@ -17,6 +21,7 @@ function openChat() {
 </script>
 
 <style scoped>
+/* 浮動區域樣式，固定在右下角，避開頁尾 */
 .floating-area {
   position: fixed;
   right: 4vw; /* 使用 viewport width 單位 */
@@ -24,6 +29,7 @@ function openChat() {
   z-index: 1000;
 }
 
+/* 客服機器人按鈕樣式 */
 .chatbot-btn {
   background: #fff;
   border: 2px solid #0057B8;
@@ -38,18 +44,20 @@ function openChat() {
   justify-content: center;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
+/* 按鈕懸停效果 */
 .chatbot-btn:hover {
   box-shadow: 0 8px 20px rgba(0,0,0,0.25);
   transform: translateY(-2px);
 }
 
+/* 客服機器人圖示樣式 */
 .chatbot-icon {
   width: 32px;
   height: 32px;
   object-fit: contain;
 }
 
-/* 平板設備 (768px 以下) */
+/* 平板設備 (768px 以下) 響應式樣式 */
 @media (max-width: 768px) {
   .floating-area {
     right: 3vw;
@@ -68,7 +76,7 @@ function openChat() {
   }
 }
 
-/* 手機設備 (480px 以下) */
+/* 手機設備 (480px 以下) 響應式樣式 */
 @media (max-width: 480px) {
   .floating-area {
     right: 5vw;
@@ -88,7 +96,7 @@ function openChat() {
   }
 }
 
-/* 小手機設備 (360px 以下) */
+/* 小手機設備 (360px 以下) 響應式樣式 */
 @media (max-width: 360px) {
   .floating-area {
     right: 6vw;

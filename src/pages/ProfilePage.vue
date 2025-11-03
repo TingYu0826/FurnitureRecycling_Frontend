@@ -1,13 +1,13 @@
 <template>
   <section class="profile-page">
-    <!-- 頁面標題 -->
+    <!-- 頁面標題：顯示「基本資料」 -->
     <h1 class="page-title">基本資料</h1>
 
-    <!-- 外層大框（淺藍背景） -->
+    <!-- 外層大框（淺藍背景，置中） -->
     <div class="outer-box">
-      <!-- 內層白底卡片 -->
+      <!-- 內層白底卡片，包住表單內容 -->
       <form class="inner-card" @submit.prevent="saveProfile">
-        <!-- 姓名 -->
+        <!-- 姓名欄位，v-model 綁定 edit.name，編輯模式可輸入 -->
         <div class="form-row">
           <label class="form-label" for="name">姓名</label>
           <input
@@ -20,7 +20,7 @@
           />
         </div>
 
-        <!-- 電子郵件 -->
+        <!-- 電子郵件欄位，v-model 綁定 edit.email，編輯模式可輸入 -->
         <div class="form-row">
           <label class="form-label" for="email">電子郵件</label>
           <input
@@ -33,7 +33,7 @@
           />
         </div>
 
-        <!-- 連絡電話 -->
+        <!-- 連絡電話欄位，v-model 綁定 edit.phone，編輯模式可輸入 -->
         <div class="form-row">
           <label class="form-label" for="phone">連絡電話</label>
           <input
@@ -46,7 +46,7 @@
           />
         </div>
 
-        <!-- 地址 -->
+        <!-- 地址欄位，v-model 綁定 edit.address，編輯模式可輸入 -->
         <div class="form-row">
           <label class="form-label" for="address">地址</label>
           <input
@@ -61,6 +61,7 @@
 
         <!-- 上方兩顆按鈕：編輯資料 / 刪除會員 -->
         <div class="btn-row-top">
+          <!-- 編輯資料：切換編輯/檢視模式 -->
           <button
               type="button"
               class="btn-edit"
@@ -69,6 +70,7 @@
             {{ isEditing ? '取消編輯' : '編輯資料' }}
           </button>
 
+          <!-- 刪除會員：清空狀態並導回註冊頁 -->
           <button
               type="button"
               class="btn-delete"
@@ -90,29 +92,30 @@
         </div>
       </form>
     </div>
-    <!-- 回到頂部按鈕 -->
+    <!-- 回到頂部按鈕元件 -->
     <ScrollTopButton />
-
-    <!-- 浮動聊天機器人 -->
+    <!-- 浮動聊天機器人元件 -->
     <FloatingChatbot />
   </section>
 </template>
 
 <script setup>
+// 匯入 Vue API 與路由、登入狀態
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { authState } from '@/stores/loginState.js'
-/*回到頂部按鈕*/
+import { authState } from '../stores/loginState.js'
+// 回到頂部按鈕元件
 import ScrollTopButton from "@/components/common/ScrollTopButton.vue";
-/*浮動聊天機器人*/
+// 浮動聊天機器人元件
 import FloatingChatbot from "@/components/common/FloatingChatbot.vue";
 
+// 取得 router 實例
 const router = useRouter()
 
-// 是否正在編輯
+// 是否正在編輯狀態
 const isEditing = ref(false)
 
-// 編輯中的暫存資料，初始帶入 authState
+// 編輯中的暫存資料，初始值來自登入狀態
 const edit = reactive({
   name: authState.userName || '',
   email: authState.userEmail || '',
@@ -120,10 +123,10 @@ const edit = reactive({
   address: authState.userAddress || '',
 })
 
-// 切換編輯/檢視模式
+// 切換編輯/檢視模式，取消編輯時還原資料
 function toggleEdit() {
   if (isEditing.value) {
-    // 如果本來在編輯 → 取消編輯 → 還原成 authState 的值
+    // 取消編輯，還原成登入狀態的值
     edit.name = authState.userName
     edit.email = authState.userEmail
     edit.phone = authState.userPhone

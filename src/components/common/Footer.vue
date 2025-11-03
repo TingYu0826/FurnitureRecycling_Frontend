@@ -1,10 +1,14 @@
 <template>
+  <!-- 頁尾區塊 -->
   <footer class="footer">
     <div class="footer-inner">
+      <!-- 品牌名稱 -->
       <div class="footer-col footer-brand">家具回收通</div>
+      <!-- 聯絡資訊 -->
       <div class="footer-col footer-contact">
         Email：recycle@gmail.com ｜ 電話：03-332-2101
       </div>
+      <!-- 版權宣告 -->
       <div class="footer-col footer-copy">
         Copyright © 2025 recycle inc. 保留一切權利。
       </div>
@@ -13,10 +17,11 @@
 </template>
 
 <script setup>
-// 純展示 component
+// 純展示 component，無邏輯
 </script>
 
 <style scoped>
+/* 頁尾主體樣式 */
 .footer {
   background: #EEEEEE;
   color: #000000;
@@ -26,6 +31,7 @@
   box-sizing: border-box;
 }
 
+/* 內部容器：欄位排列 */
 .footer-inner {
   display: flex;
   flex-direction: column;
@@ -72,20 +78,24 @@
   }
 }
 
+/* 欄位通用樣式 */
 .footer-col {
   font-weight: 400;
   color: #000;
   flex-shrink: 0;
 }
 
+/* 品牌欄加粗 */
 .footer-brand {
   font-weight: 700;
 }
 
+/* 聯絡資訊欄換行優化 */
 .footer-contact {
   word-break: break-word;
 }
 
+/* 版權欄不換行 */
 .footer-copy {
   white-space: nowrap;
 }
@@ -110,4 +120,5 @@
     white-space: normal;
     font-size: 10px;
   }
-}</style>
+}
+</style>
