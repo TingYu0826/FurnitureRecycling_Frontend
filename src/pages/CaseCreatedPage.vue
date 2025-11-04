@@ -53,11 +53,7 @@
               <span class="case-value">{{ view.pickupDate }}</span>
             </div>
 
-            <!-- 新增：清運時段 -->
-            <div class="case-row">
-              <span class="case-label">清運時段：</span>
-              <span class="case-value">{{ view.timeSlot }}</span>
-            </div>
+            <!-- 清運時段：已移除，依需求不顯示 -->
 
             <div class="case-row last-row">
               <span class="case-label">清運項目：</span>
@@ -89,7 +85,6 @@ import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 import FloatingChatbot from '../components/common/FloatingChatbot.vue'
 import { getApplicationById } from '@/api/applications.js'
 import { fetchStationDetail } from '@/api/stations.js'
-import { fetchSchedulesByDate } from '@/api/publicLookup.js' // 新增
 
 
 const route = useRoute()
@@ -103,7 +98,6 @@ const view = reactive({
   applyTime: '',
   location: '',
   pickupDate: '',
-  timeSlot: '',       // 新增：清運時段
   items: [],
   photos: []
 })
@@ -173,24 +167,7 @@ async function mapResponseToView(data) {
   }
   view.location = stationAddr ? `${stationName}（${stationAddr}）` : (stationName || '(資料不完整，請聯絡客服)')
 
-  // 清運時段解析：後端→API查詢→草稿
-  const effScheduleId = data.scheduleId || data.schedule_id || draft?.scheduleId || ''
-  const backendSlot =
-      data.scheduleLabel || data.scheduleTime || data.timeSlot || data.slotLabel || data.pickupTime || ''
-  if (backendSlot) {
-    view.timeSlot = backendSlot
-  } else if (effScheduleId && view.pickupDate && view.pickupDate !== '(無資料)') {
-    try {
-      const res = await fetchSchedulesByDate(view.pickupDate)
-      const arr = res?.data || []
-      const found = arr.find(s => s.value === effScheduleId)
-      view.timeSlot = found?.label || (draft?.scheduleLabel || '(未提供)')
-    } catch {
-      view.timeSlot = draft?.scheduleLabel || '(未提供)'
-    }
-  } else {
-    view.timeSlot = draft?.scheduleLabel || '(未提供)'
-  }
+  // 清運時段欄位已移除：不再顯示或使用 timeSlot
 
   // 項目與照片
   const effItems = Array.isArray(data.items) && data.items.length > 0

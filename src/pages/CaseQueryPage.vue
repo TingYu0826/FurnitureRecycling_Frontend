@@ -93,12 +93,6 @@
                   <div class="case-info-value">{{ caseData.pickupDate || '—' }}</div>
                 </div>
 
-                <!-- 清運時段 -->
-                <div class="case-info-row">
-                  <div class="case-info-label">清運時段：</div>
-                  <div class="case-info-value">{{ caseData.scheduleText || '—' }}</div>
-                </div>
-
                 <!-- 清運項目清單 -->
                 <div class="case-info-row last-row">
                   <div class="case-info-label">清運項目：</div>
@@ -190,7 +184,6 @@ import FloatingChatbot from '@/components/common/FloatingChatbot.vue'
 // API 函數引入
 import { getApplicationById, getAllApplications } from '@/api/applications.js'
 import { fetchStationDetail } from '@/api/stations.js'
-import { fetchSchedulesByDate } from '@/api/publicLookup.js'
 
 // 響應式資料定義
 const keyword = ref('') // 搜尋關鍵字
@@ -205,7 +198,6 @@ const caseData = reactive({
   applyTime: '',        // 申請時間
   location: '',         // 清運地點
   pickupDate: '',       // 預約清運日期
-  scheduleText: '',     // 清運時段文字
   items: [],            // 清運項目清單
   photos: [],           // 項目照片清單
   dispatchProgress: []  // 派車進度
@@ -262,16 +254,7 @@ async function buildEnrichedIndex(appList) {
     }
 
     // 獲取時段標籤
-    let scheduleLabel = ''
-    const dateStr = a.requestedDate || a.requested_date || draft?.requestedDate
-    const scheduleId = a.scheduleId || a.schedule_id || draft?.scheduleId
-    if (draft?.scheduleLabel) scheduleLabel = draft.scheduleLabel
-    else if (dateStr && scheduleId) {
-      try {
-        const sch = await fetchSchedulesByDate(dateStr)
-        scheduleLabel = (sch?.data || []).find(s => s.value === scheduleId)?.label || ''
-      } catch {}
-    }
+    const scheduleLabel = draft?.scheduleLabel || a.scheduleLabel || ''
 
     // 獲取項目名稱清單
     const itemNames = []
@@ -346,19 +329,7 @@ async function toView(data) {
   }
   caseData.location = stationAddr ? `${stationName}（${stationAddr}）` : (stationName || '(資料不完整，請聯絡客服)')
 
-  // 處理時段文字
-  let scheduleText = ''
-  const scheduleId = data.scheduleId || data.schedule_id || draft?.scheduleId
-  const dateForSchedule = caseData.pickupDate || draft?.requestedDate
-  if (draft?.scheduleLabel) scheduleText = draft.scheduleLabel
-  else if (scheduleId && dateForSchedule) {
-    try {
-      const sch = await fetchSchedulesByDate(dateForSchedule)
-      const found = (sch?.data || []).find(s => s.value === scheduleId)
-      scheduleText = found?.label || ''
-    } catch {}
-  }
-  caseData.scheduleText = scheduleText || '（尚未同步）'
+  // 清運時段邏輯已移除：不再設定 caseData.scheduleText
 
   // 處理項目清單和照片
   const items = []
@@ -479,7 +450,7 @@ async function doSearch() {
       const lastId = sessionStorage.getItem('lastAppId')
       const draft = lastId ? readDraft(lastId) : null
       const draftText = draft ? [
-        lastId, draft.stationLabel || '', draft.scheduleLabel || '',
+        lastId, draft.stationLabel || '',
         (draft.items || []).map(it => it.itemName || '').join(' ')
       ].join(' ').toLowerCase() : ''
       if (draft && draftText.includes(kw)) await loadById(lastId)
