@@ -21,7 +21,7 @@ export default defineConfig({
 
     // 開發伺服器設定
     server: {
-        port: 5175, // 本地開發伺服器埠號
+        port: 5173, // 本地開發伺服器埠號
         proxy: {
             // 只要請求以 /api 開頭，就代理到後端
             '/api': {
