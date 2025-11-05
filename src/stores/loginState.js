@@ -14,25 +14,56 @@ export const authState = reactive({
     userName: '', // 使用者名稱，暫時用假資料
     userEmail: '', // 使用者信箱，暫時用假資料
     userPhone: '', // 使用者手機，暫時用假資料
+    // 使用者 ID（後端登入會回傳，暫時模擬）
+    userId: '',
 
-
-    // 模擬登入／登出（未連線用）
-    /**
-     * 登入方法，設定登入狀態與使用者名稱
-     * @param {string} name - 使用者名稱，預設為「測試使用者」
-     */
-    login(name = '測試使用者') {
-        this.isLoggedIn = true // 設定為已登入
-        this.userName = name // 設定使用者名稱
+    // 設定目前使用者並儲存到 localStorage
+    setCurrentUser(user) {
+        this.isLoggedIn = true
+        this.userName = user.fullName || user.name || ''
+        this.userEmail = user.email || ''
+        this.userPhone = user.phone || ''
+        this.userId = user.userId || user.id || ''
+        try {
+            localStorage.setItem('currentUser', JSON.stringify({
+                userId: this.userId,
+                userName: this.userName,
+                userEmail: this.userEmail,
+                userPhone: this.userPhone
+            }))
+        } catch (e) {
+            console.warn('persist user failed', e)
+        }
     },
-    /**
-     * 登出方法，重置所有使用者資料
-     */
+
+    // 載入 localStorage 的使用者（啟動時呼叫）
+    loadFromStorage() {
+        try {
+            const raw = localStorage.getItem('currentUser')
+            if (raw) {
+                const u = JSON.parse(raw)
+                this.isLoggedIn = !!u.userId
+                this.userId = u.userId || ''
+                this.userName = u.userName || ''
+                this.userEmail = u.userEmail || ''
+                this.userPhone = u.userPhone || ''
+            }
+        } catch (e) {
+            console.warn('load user failed', e)
+        }
+    },
+
+    // 登出方法，重置所有使用者資料
     logout() {
         this.isLoggedIn = false // 設定為未登入
         this.userName = '' // 清空使用者名稱
         this.userEmail = '' // 清空信箱
         this.userPhone = '' // 清空手機
+        this.userId = '' // 清空使用者 ID
+        try { localStorage.removeItem('currentUser') } catch (e) { /* noop */ }
 
     },
 })
+
+// try to load user on import
+try { authState.loadFromStorage() } catch (e) { /* noop */ }

@@ -52,20 +52,8 @@
                   type="date"
                   v-model="form.date"
                   @change="onDateChange"
-                  :min="todayStr"
+                  :min="minDateStr"
               />
-            </div>
-
-            <!-- 清運時段選擇 -->
-            <div class="form-row-inline">
-              <label class="form-label">清運時段：</label>
-              <!-- 時段下拉選單，根據選擇的日期動態載入可用時段 -->
-              <select class="form-select" v-model="form.scheduleId">
-                <option value="">請選擇清運時段</option>
-                <option v-for="sc in scheduleOptions" :key="sc.value" :value="sc.value">
-                  {{ sc.label }}
-                </option>
-              </select>
             </div>
 
             <!-- 放置資訊摘要確認區域 -->
@@ -73,7 +61,7 @@
               <div class="summary-box">
                 <div class="summary-title">請確認放置資訊</div>
                 <p class="summary-line">{{ placementSummaryText }}</p>
-                <p class="summary-warning">請於選定日期當日 16:00 前完成放置。逾期不受理。</p>
+                <p class="summary-warning">逾時不受理。</p>
               </div>
             </section>
           </div>
@@ -97,107 +85,96 @@
               <!-- 家具類型選擇 -->
               <div class="furniture-type-section">
                 <label class="form-label-bold">家具類型</label>
-                <!-- 家具類型下拉選單，切換時會重置數量和檔案 -->
-                <select class="form-select furniture-select" v-model="currentItem.type" @change="onFurnitureTypeChange">
-                  <option value="沙發">沙發</option>
-                  <option value="床架">床架</option>
+                <!-- 家具類型下拉選單，切換時會顯示該 type 的 variants -->
+                <select class="form-select furniture-select" v-model="currentType">
+                  <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
                 </select>
               </div>
 
               <!-- 動態顯示當前家具類型的所有規格選項 -->
-              <div class="sofa-row" v-for="(variant, idx) in currentVariants" :key="idx">
-                <!-- 家具規格資訊顯示 -->
-                <div class="sofa-info">
-                  <div class="sofa-name">
-                    {{ variant.name }}
-                    <span class="sofa-size">（{{ variant.size }}）</span>
-                  </div>
-                </div>
+              <div class="sofa-row" v-for="variant in variantsByType[currentType] || []" :key="variant.itemId">
+                 <!-- 家具規格資訊顯示 -->
+                 <div class="sofa-info">
+                   <div class="sofa-name">
+                    {{ variant.itemName }}
+                    <span class="sofa-size">（{{ variant.sizeText }}）</span>
+                   </div>
+                 </div>
 
-                <!-- 數量調整控制項 -->
-                <div class="sofa-qty-wrapper">
-                  <!-- 減少數量按鈕 -->
-                  <button class="qty-btn" @click="decQty(idx)" type="button">-</button>
+                 <!-- 數量調整控制項 -->
+                 <div class="sofa-qty-wrapper">
+                   <!-- 減少數量按鈕 -->
+                  <button class="qty-btn" type="button" @click="decQty(variant.itemId)">-</button>
                   <!-- 當前數量顯示 -->
-                  <div class="qty-value">{{ currentItem.qty[idx] }}</div>
+                  <div class="qty-value">{{ stateByItemId[variant.itemId]?.qty || 0 }}</div>
                   <!-- 增加數量按鈕 -->
-                  <button class="qty-btn" @click="incQty(idx)" type="button">+</button>
+                  <button class="qty-btn" type="button" @click="incQty(variant.itemId)">+</button>
                   <!-- 單位顯示（沙發:張, 床架:個） -->
-                  <div class="qty-unit">{{ currentItem.type === '沙發' ? '張' : '個' }}</div>
-                </div>
-              </div>
-            </div>
+                  <div class="qty-unit">{{ currentType === '床架' ? '個' : '張' }}</div>
+                 </div>
+               </div>
+             </div>
 
-            <!-- 照片上傳區域 -->
-            <div class="upload-area">
-              <!-- 重要提醒框 -->
-              <div class="upload-hint-box">
-                <p class="upload-hint-strong">重要提醒：每個家具項目需上傳一張照片</p>
-                <p class="upload-hint-desc">例如：單人座沙發2張 ＋ 三人座沙發1張 = 需上傳3張照片</p>
-              </div>
+             <!-- 照片上傳區域 -->
+             <div class="upload-area">
+               <!-- 重要提醒框 -->
+               <div class="upload-hint-box">
+                 <p class="upload-hint-strong">重要提醒：每個家具項目需上傳一張照片</p>
+                 <p class="upload-hint-desc">例如：單人座沙發2張 ＋ 三人座沙發1張 = 需上傳3張照片</p>
+               </div>
 
-              <!-- 根據選擇數量顯示所需照片總數 -->
-              <div class="upload-summary" v-if="getTotalPhotoCount() > 0">
+               <!-- 根據選擇數量顯示所需照片總數 -->
+               <div class="upload-summary" v-if="totalPhotoCount > 0">
                 <p class="upload-summary-text">
                   根據您選擇的數量，需要上傳
-                  <strong>{{ getTotalPhotoCount() }}</strong>
+                  <strong>{{ totalPhotoCount }}</strong>
                   張照片
                 </p>
               </div>
 
-              <!-- 為每個有數量的家具規格顯示上傳區域 -->
-              <div v-for="(variant, idx) in currentVariants" :key="idx">
-                <div v-if="currentItem.qty[idx] > 0" class="individual-upload-section">
-                  <!-- 該規格家具的標題 -->
+               <!-- 為每個有數量的家具規格顯示上傳區域（列出所有 type 中 qty>0 的項目） -->
+              <div v-for="item in furnitureList" :key="item.itemId">
+                <div v-if="(stateByItemId[item.itemId]?.qty || 0) > 0" class="individual-upload-section">
                   <h4 class="upload-section-title">
-                    {{ variant.name }} ({{ currentItem.qty[idx] }} {{ currentItem.type === '沙發' ? '張' : '個' }})
+                    {{ item.itemName }} ({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})
                   </h4>
 
-                  <!-- 檔案上傳區域 -->
                   <div class="upload-field">
-                    <!-- 上傳要求說明 -->
-                    <p class="upload-note">需要上傳 {{ currentItem.qty[idx] }} 張照片（JPG格式，每張不超過5MB）</p>
-                    <!-- 上傳進度顯示 -->
-                    <p class="upload-status">已上傳：{{ getUploadedCount(idx) }} / {{ currentItem.qty[idx] }} 張</p>
+                    <p class="upload-note">需要上傳 {{ stateByItemId[item.itemId].qty }} 張照片（JPG 或 PNG 格式，每張不超過5MB）</p>
+                    <p class="upload-status">已上傳：{{ stateByItemId[item.itemId].previewUrls.length }} / {{ stateByItemId[item.itemId].qty }} 張</p>
 
-                    <!-- 檔案選擇控制項 -->
                     <div class="upload-row">
-                      <!-- 隱藏的檔案輸入框，支援多選和JPG格式限制 -->
                       <input
-                          type="file"
-                          :ref="el => setFileInputRef(el, idx)"
-                          class="file-input"
-                          @change="(e) => onFileChange(e, idx)"
-                          style="display: none;"
-                          multiple
-                          accept="image/jpeg,image/jpg"
+                        type="file"
+                        :ref="el => setFileInputRef(item.itemId, el)"
+                        class="file-input"
+                        @change="(e) => onFileChange(e, item.itemId)"
+                        style="display:none;"
+                        multiple
+                        accept="image/jpeg,image/jpg,image/png"
                       />
-                      <!-- 觸發檔案選擇的按鈕 -->
-                      <button type="button" class="btn-choose-file" @click="triggerFileInput(idx)">選擇照片 (可多選)</button>
+                      <button type="button" class="btn-choose-file" @click="triggerFileInput(item.itemId)">選擇照片 (可多選)</button>
                     </div>
 
-                    <!-- 已選擇檔案的預覽列表 -->
-                    <div v-if="currentItem.fileNames[idx].length > 0" class="preview-files">
-                      <div v-for="(fileName, fileIdx) in currentItem.fileNames[idx]" :key="fileIdx" class="preview-file-item">
-                        <span class="preview-file-name">{{ fileName }}</span>
-                        <!-- 刪除單個檔案的按鈕 -->
-                        <button type="button" class="remove-file-btn" @click="removeFile(idx, fileIdx)">刪除</button>
+                    <div v-if="stateByItemId[item.itemId].fileNames.length > 0" class="preview-files">
+                      <div v-for="(name, idx) in stateByItemId[item.itemId].fileNames" :key="idx" class="preview-file-item">
+                        <a :href="stateByItemId[item.itemId].previewUrls[idx]" target="_blank" rel="noopener noreferrer" class="preview-file-name link-preview">{{ name }}</a>
+                        <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
+               <!-- 未選擇任何數量時的提示 -->
+               <div v-if="totalPhotoCount === 0" class="no-quantity-hint">
+                 <p class="upload-hint-desc">請先選擇家具數量，然後上傳對應的照片</p>
+               </div>
 
-              <!-- 未選擇任何數量時的提示 -->
-              <div v-if="getTotalPhotoCount() === 0" class="no-quantity-hint">
-                <p class="upload-hint-desc">請先選擇家具數量，然後上傳對應的照片</p>
-              </div>
-
-              <!-- 添加到清運列表的按鈕 -->
-              <div class="add-item-row">
-                <button type="button" class="btn-add-item" @click="addItem">添 加 到 已 選 家 具</button>
-              </div>
-            </div>
+               <!-- 添加到清運列表的按鈕 -->
+               <div class="add-item-row">
+                 <button type="button" class="btn-add-item" @click="addItem">添 加 到 已 選 家 具</button>
+               </div>
+             </div>
 
             <!-- 清運內容摘要確認區域 -->
             <section class="confirm-summary" v-if="itemSummaryText">
@@ -266,87 +243,267 @@ import locationIcon from '../assets/applicationpage/location.png'  // 地點圖�
 import listIcon from '../assets/applicationpage/list.png'  // 列表圖標
 
 // API 服務導入
-import { createApplication } from '@/api/applications.js'  // 建立申請單 API
-import { fetchStations, fetchSchedulesByDate } from '@/api/publicLookup.js'  // 公開查詢 API
+import { createApplication } from '@/api/applications.js'
+import * as publicLookup from '@/api/publicLookup.js'
 import { fetchStationDetail } from '@/api/stations.js'  // 站點詳細資訊 API
+import { supabase } from '@/api/supabaseClient.js'
 
 // 路由實例
 const router = useRouter()
 
-// 響應式資料定義
-const stationOptions = ref([])  // 清運站點選項列表
-const scheduleOptions = ref([])  // 清運時段選項列表
-const fileInputRefs = ref([])  // 檔案輸入框的 DOM 參考
-const todayStr = new Date().toISOString().slice(0,10)  // 今天日期字串，用於限制日期選擇
+// 站點下拉
+const stationOptions = ref([])
 
-// 申請表單主要資料
+// 表單資料
 const form = reactive({
-  userId: '11111111-2222-3333-4444-555555555555',  // 用戶ID（固定值）
-  stationId: '',  // 選擇的清運站點ID
-  address: '',  // 清運地址（根據站點自動填入）
-  date: '',  // 選擇的清運日期
-  scheduleId: ''  // 選擇的清運時段ID
+  userId: '', // 一開始先留空，啟動時會從 localStorage 或 authState 填入
+  name: '',
+  email: '',
+  phone: '',
+  stationId: '',
+  address: '',
+  date: ''
 })
 
-// 當前正在編輯的家具項目資料
-const currentItem = reactive({
-  type: '沙發',  // 家具類型，預設為沙發
-  qty: [0, 0, 0],  // 各規格的數量陣列
-  files: [[], [], []],  // 各規格上傳的檔案陣列
-  fileNames: [[], [], []]  // 各規格上傳的檔案名稱陣列
+// 嘗試從 localStorage 載入先前登入的使用者，並把 userId 填回 form
+try {
+  const raw = localStorage.getItem('currentUser')
+  if (raw) {
+    const u = JSON.parse(raw)
+    if (u?.userId) form.userId = u.userId
+    // 如果 localStorage 有使用者資訊，一併回填姓名/信箱/電話到表單（方便顯示與編輯）
+    if (u?.fullName) form.name = u.fullName
+    else if (u?.name) form.name = u.name
+    if (u?.email) form.email = u.email
+    if (u?.phone) form.phone = u.phone
+  }
+} catch (e) {
+  // ignore parse errors
+}
+
+// 日期：至少後天
+const minDate = new Date()
+minDate.setDate(minDate.getDate() + 2)
+function formatDateLocal(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+const minDateStr = formatDateLocal(minDate)
+
+// 格式化單位顯示的 helper（保留到 variantsByType 前面）
+function formatDimension(val) {
+  if (val === null || val === undefined) return '—'
+  const n = Number(val)
+  if (Number.isNaN(n)) return '—'
+  // 四捨五入到小數第 2 位，並去掉多餘的 0
+  return (Math.round(n * 100) / 100).toString()
+}
+
+// 新增：從後端撈的全部家具清單（原本的 allFurnitureItems）
+const furnitureList = ref([]) // 每筆: { itemId, itemName, lengthM, widthM, heightM, type }
+// 當前選擇的 type
+const currentType = ref('')
+
+// variantsByType 改成使用你要的格式：約 0.9m × 1.88m × 0.45m
+const variantsByType = computed(() => {
+  const map = {}
+  for (const f of furnitureList.value) {
+    if (!map[f.type]) map[f.type] = []
+    map[f.type].push({
+      itemId: f.itemId,
+      itemName: f.itemName,
+      lengthM: f.lengthM,
+      widthM: f.widthM,
+      heightM: f.heightM,
+      sizeText: `約 ${formatDimension(f.lengthM)}m × ${formatDimension(f.widthM)}m × ${formatDimension(f.heightM)}m`,
+    })
+  }
+  return map
 })
 
-// 已添加到清運列表的項目
-const addedItems = ref([])
+const typeOptions = computed(() => Object.keys(variantsByType.value))
 
-// 沙發規格定義
-const sofaVariants = [
-  { name: '單人座沙發', size: '0.90 x 0.85 x 0.90 m', type: '沙發', catalogId: 1 },
-  { name: '雙人座沙發', size: '1.60 x 0.85 x 0.90 m', type: '沙發', catalogId: 2 },
-  { name: '三人座沙發', size: '2.00 x 0.90 x 0.90 m', type: '沙發', catalogId: 3 }
-]
+// 每個 itemId 的狀態
+const stateByItemId = reactive({})
+function ensureItemState(itemId) {
+  if (!stateByItemId[itemId]) {
+    stateByItemId[itemId] = {
+      qty: 0,
+      fileNames: [],
+      previewUrls: [],
+      // optional: filePaths for remote deletion
+      filePaths: []
+    }
+  }
+  return stateByItemId[itemId]
+}
 
-// 床架規格定義
-const bedVariants = [
-  { name: '單人床架 不含床墊', size: '0.90 x 1.88 x 0.45 m', type: '床架', catalogId: 4 },
-  { name: '雙人床架 不含床墊', size: '1.50 x 1.88 x 0.45 m', type: '床架', catalogId: 5 }
-]
+// file input refs keyed by itemId
+const fileInputRefs = ref({})
+function setFileInputRef(itemId, el) {
+  if (!el) return
+  fileInputRefs.value[itemId] = el
+}
+function triggerFileInput(itemId) {
+  const el = fileInputRefs.value[itemId]
+  if (el) el.click()
+}
 
-// 計算屬性：根據當前選擇的家具類型返回對應的規格列表
-const currentVariants = computed(() =>
-    currentItem.type === '沙發' ? sofaVariants : currentItem.type === '床架' ? bedVariants : []
+// total photo count computed
+const totalPhotoCount = computed(() =>
+  Object.values(stateByItemId).reduce((sum, s) => sum + (s.qty || 0), 0)
 )
 
-/**
- * 家具類型變更處理函數
- * 當用戶切換家具類型時，重置數量和檔案資料
- */
-function onFurnitureTypeChange() {
-  if (currentItem.type === '沙發') {
-    // 沙發有3種規格
-    currentItem.qty = [0, 0, 0]
-    currentItem.files = [[], [], []]
-    currentItem.fileNames = [[], [], []]
-  } else {
-    // 床架有2種規格
-    currentItem.qty = [0, 0]
-    currentItem.files = [[], []]
-    currentItem.fileNames = [[], []]
+// 「已添加項目」清單，用來顯示摘要（只是顯示用，不影響後端 payload）
+const addedItems = ref([])
+
+function addItem() {
+  // 從目前 stateByItemId 把有 qty 的項目抓出來
+  const temp = []
+  for (const item of furnitureList.value) {
+    const s = stateByItemId[item.itemId]
+    if (s && s.qty > 0) {
+      const unit = item.type === '床架' ? '個' : '張'
+      temp.push({
+        type: item.type,
+        text: `${item.itemName} x ${s.qty} ${unit}`
+      })
+    }
+  }
+
+  // 依 type 分組，組成摘要格式
+  const grouped = {}
+  for (const t of temp) {
+    if (!grouped[t.type]) grouped[t.type] = []
+    grouped[t.type].push(t.text)
+  }
+
+  addedItems.value = Object.entries(grouped).map(([type, arr]) => ({
+    catalogItem: { type },
+    qtySummary: arr.join('，')
+  }))
+}
+
+const itemSummaryText = computed(() => {
+  if (!addedItems.value.length) return ''
+  return addedItems.value
+    .map(it => `${it.catalogItem.type}：${it.qtySummary}`)
+    .join('；')
+})
+
+function removeItem(index) {
+  addedItems.value.splice(index, 1)
+}
+
+// 數量控制函數：itemId-based
+function incQty(itemId) {
+  const s = ensureItemState(itemId)
+  s.qty++
+}
+function decQty(itemId) {
+  const s = ensureItemState(itemId)
+  if (s.qty > 0) {
+    s.qty--
+    if (s.fileNames.length > s.qty) {
+      s.fileNames = s.fileNames.slice(0, s.qty)
+      s.previewUrls = s.previewUrls.slice(0, s.qty)
+      s.filePaths = s.filePaths ? s.filePaths.slice(0, s.qty) : []
+    }
   }
 }
 
-/**
- * 組件掛載時的初始化邏輯
- * 載入清運站點選項
- */
-onMounted(async () => {
-  try {
-    const resStations = await fetchStations()
-    stationOptions.value = resStations.data || []
-  } catch (e) {
-    console.error('取得站點下拉失敗', e)
+// 上傳檔案（itemId-based）
+async function onFileChange(e, itemId) {
+  const state = ensureItemState(itemId)
+  const files = Array.from(e.target.files || [])
+  const required = state.qty
+  if (!required || required <= 0) {
+    alert('請先選擇數量')
+    return
   }
-})
+
+  const selected = files.slice(0, required)
+  const validNames = []
+  const validUrls = []
+  const validPaths = []
+
+  for (const file of selected) {
+    // 1) 副檔名與格式檢查
+    if (!file.type.match(/^image\/(jpeg|jpg|png)$/)) {
+      alert(`檔案 "${file.name}" 不是 JPG/PNG，將略過`)
+      continue
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert(`檔案 "${file.name}" 超過 5MB，將略過`)
+      continue
+    }
+
+    // 2) 產生「安全檔名」：移除中文、空白等特殊字元，只留英數與 _ -
+    const originalName = file.name
+    const dotIndex = originalName.lastIndexOf('.')
+    const baseName = dotIndex >= 0 ? originalName.slice(0, dotIndex) : originalName
+    const ext = dotIndex >= 0 ? originalName.slice(dotIndex + 1) : 'jpg'
+
+    // 只保留 a-z A-Z 0-9 _ -，其他都拿掉
+    const safeBase = baseName.replace(/[^a-zA-Z0-9_-]/g, '')
+    const finalBase = safeBase || 'file'
+
+    const safeFileName = `${Date.now()}_${finalBase}.${ext}`
+    const filePath = `uploads/${safeFileName}` // ✅ 不再直接用中文檔名當 key
+
+    try {
+      const { error } = await supabase
+        .storage
+        .from('recycle-uploads')
+        .upload(filePath, file)
+
+      console.log('Supabase upload result for', originalName, filePath, error)
+
+      if (error) {
+        console.error('Supabase upload error', error)
+        alert(`上傳失敗：${originalName}`)
+        continue
+      }
+
+      const { data: publicData } = supabase
+        .storage
+        .from('recycle-uploads')
+        .getPublicUrl(filePath)
+      const publicUrl = publicData?.publicUrl || ''
+
+      // 將原始顯示名稱保留給使用者，實際 key 存 filePath
+      validNames.push(originalName)
+      validUrls.push(publicUrl)
+      validPaths.push(filePath)
+    } catch (err) {
+      console.error('Upload exception', err)
+      alert(`上傳失敗：${originalName}`)
+    }
+  }
+
+  // 覆蓋 state
+  state.fileNames = validNames
+  state.previewUrls = validUrls
+  state.filePaths = validPaths
+
+  // 清 input 值，避免選同一檔案時 change 不觸發
+  try { e.target.value = '' } catch (e2) { /* ignore */ }
+}
+
+function removeFile(itemId, idx) {
+  const s = ensureItemState(itemId)
+  if (s.fileNames && s.fileNames[idx]) s.fileNames.splice(idx, 1)
+  if (s.previewUrls && s.previewUrls[idx]) s.previewUrls.splice(idx, 1)
+  if (s.filePaths && s.filePaths[idx]) {
+    // optional: delete remote file
+    s.filePaths.splice(idx, 1)
+    // we won't auto-delete remote by default; implement if desired
+    // const removed = s.filePaths.splice(idx,1)[0]
+    // await supabase.storage.from('recycle-uploads').remove([removed])
+  }
+}
 
 /**
  * 清運站點變更處理函數
@@ -368,16 +525,10 @@ async function onStationChange() {
  * 清運日期變更處理函數
  * 當用戶選擇日期時，載入該日期可用的清運時段
  */
-async function onDateChange() {
-  form.scheduleId = ''  // 重置時段選擇
-  scheduleOptions.value = []  // 清空時段選項
-  if (!form.date) return
-
-  try {
-    const resSch = await fetchSchedulesByDate(form.date)
-    scheduleOptions.value = resSch.data || []
-  } catch (e) {
-    console.error('取得班表失敗', e)
+function onDateChange() {
+  // 目前日期變更不需要做額外的 API 呼叫
+  if (!form.date) {
+    // no-op：保留此判斷以便未來擴充
   }
 }
 
@@ -386,289 +537,76 @@ async function onDateChange() {
  * 根據用戶選擇的站點、日期、時段生成確認文字
  */
 const placementSummaryText = computed(() => {
-  if (!form.date || !form.stationId || !form.scheduleId) return ''
+  if (!form.date || !form.stationId) return ''
 
   const stationObj = stationOptions.value.find(s => s.value === form.stationId)
   const stationLabel = stationObj ? stationObj.label : form.stationId
-  const scheduleObj = scheduleOptions.value.find(sc => sc.value === form.scheduleId)
-  const scheduleLabel = scheduleObj ? scheduleObj.label : ''
-  return scheduleLabel
-      ? `於 ${form.date} ${scheduleLabel} 請將家具放置於「${stationLabel}」。`
-      : `於 ${form.date} 請將家具放置於「${stationLabel}」。`
+
+  const d = new Date(form.date)
+  if (Number.isNaN(d.getTime())) return ''
+
+  const prev = new Date(d)
+  prev.setDate(d.getDate() - 1)
+  const prevStr = formatDateLocal(prev)
+
+  // 兩行文字，用 \n 換行，summary-line 的 CSS 有 white-space: pre-line
+  return `於 ${form.date} 請將家具放置於「${stationLabel}」。\n並請在 ${prevStr} 17:00 前完成家具放置。`
 })
 
-// 數量控制函數
-/**
- * 增加指定規格的家具數量
- * @param {number} idx - 家具規格索引
- */
-function incQty(idx) {
-  currentItem.qty[idx]++
-}
-
-/**
- * 減少指定規格的家具數量
- * 當數量減少時，同時移除多餘的檔案
- * @param {number} idx - 家具規格索引
- */
-function decQty(idx) {
-  if (currentItem.qty[idx] > 0) {
-    currentItem.qty[idx]--
-    const targetCount = currentItem.qty[idx]
-    // 如果上傳的檔案數量超過新的數量要求，裁剪多餘的檔案
-    if (currentItem.files[idx] && currentItem.files[idx].length > targetCount) {
-      currentItem.files[idx] = currentItem.files[idx].slice(0, targetCount)
-      currentItem.fileNames[idx] = currentItem.fileNames[idx].slice(0, targetCount)
-    }
-  }
-}
-
-// 計算和檔案處理相關的工具函數
-/**
- * 計算所需上傳的照片總數
- * @returns {number} 總照片數量
- */
-function getTotalPhotoCount() {
-  return currentItem.qty.reduce((t, q) => t + q, 0)
-}
-
-/**
- * 獲取指定規格已上傳的檔案數量
- * @param {number} idx - 家具規格索引
- * @returns {number} 已上傳檔案數量
- */
-function getUploadedCount(idx) {
-  return currentItem.files[idx] ? currentItem.files[idx].length : 0
-}
-
-/**
- * 設定檔案輸入框的 DOM 參考
- * @param {HTMLElement} el - 檔案輸入框元素
- * @param {number} idx - 家具規格索引
- */
-function setFileInputRef(el, idx) {
-  if (el) fileInputRefs.value[idx] = el
-}
-
-/**
- * 觸發檔案選擇對話框
- * @param {number} idx - 家具規格索引
- */
-function triggerFileInput(idx) {
-  if (fileInputRefs.value[idx]) fileInputRefs.value[idx].click()
-}
-
-/**
- * 檔案選擇變更處理函數
- * 處理用戶選擇的檔案，進行格式和大小驗證
- * @param {Event} e - 檔案輸入事件
- * @param {number} idx - 家具規格索引
- */
-function onFileChange(e, idx) {
-  const files = Array.from(e.target.files || [])
-  const requiredCount = currentItem.qty[idx]
-  if (files.length === 0) return
-
-  // 如果選擇的檔案數量超過需求，提醒用戶並只保留前N個檔案
-  if (files.length > requiredCount) {
-    alert(`此項目只需要 ${requiredCount} 張照片，您選擇了 ${files.length} 張，將只保留前 ${requiredCount} 張`)
-  }
-  const selectedFiles = files.slice(0, requiredCount)
-
-  const validFiles = []
-  const validFileNames = []
-
-  // 逐個驗證檔案格式和大小
-  for (let file of selectedFiles) {
-    // 檢查檔案格式是否為 JPG
-    if (!file.type.match(/^image\/(jpeg|jpg)$/)) {
-      alert(`檔案 "${file.name}" 不是JPG格式，將被忽略`)
-      continue
-    }
-    // 檢查檔案大小是否超過 5MB
-    if (file.size > 5 * 1024 * 1024) {
-      alert(`檔案 "${file.name}" 超過5MB限制，將被忽略`)
-      continue
-    }
-    validFiles.push(file)
-    validFileNames.push(file.name)
-  }
-
-  // 確保陣列已初始化
-  if (!currentItem.files[idx]) currentItem.files[idx] = []
-  if (!currentItem.fileNames[idx]) currentItem.fileNames[idx] = []
-
-  // 更新檔案和檔案名稱陣列
-  currentItem.files[idx] = validFiles
-  currentItem.fileNames[idx] = validFileNames
-}
-
-/**
- * 移除指定的檔案
- * @param {number} idx - 家具規格索引
- * @param {number} fileIdx - 檔案在陣列中的索引
- */
-function removeFile(idx, fileIdx) {
-  if (currentItem.files[idx] && currentItem.fileNames[idx]) {
-    currentItem.files[idx].splice(fileIdx, 1)
-    currentItem.fileNames[idx].splice(fileIdx, 1)
-  }
-}
-
-/**
- * 添加當前編輯的家具項目到清運列表
- * 執行數量和檔案數量的驗證，通過後將項目加入已選列表
- */
-function addItem() {
-  // 檢查是否至少選擇了一個家具的數量
-  const hasQuantity = currentItem.qty.some(qty => qty > 0)
-  if (!hasQuantity) {
-    alert('請至少選擇一個家具的數量')
-    return
-  }
-
-  // 驗證每個有數量的規格都有對應數量的照片
-  for (let i = 0; i < currentItem.qty.length; i++) {
-    const required = currentItem.qty[i]
-    const uploaded = getUploadedCount(i)
-    if (required > 0 && uploaded !== required) {
-      const variantName = currentVariants.value[i].name
-      alert(`${variantName} 需要上傳 ${required} 張照片，但您只上傳了 ${uploaded} 張`)
-      return
-    }
-  }
-
-  // 生成項目摘要和後端資料結構
-  const summaryParts = []
-  const unit = currentItem.type === '沙發' ? '張' : '個'
-  const itemsForThisGroup = []
-
-  currentVariants.value.forEach((variant, idx) => {
-    const count = currentItem.qty[idx]
-    if (count > 0) {
-      // 添加到摘要文字
-      summaryParts.push(`${variant.name} x ${count} ${unit}`)
-
-      // 生成照片 URL（這裡使用示例 URL，實際應用中需要上傳到伺服器）
-      const photoUrls = (currentItem.fileNames[idx] || []).map(n => `https://example.com/${encodeURIComponent(n)}`)
-      if (photoUrls.length === 0) photoUrls.push('https://example.com/demo.jpg')
-
-      // 構建後端需要的項目資料結構
-      itemsForThisGroup.push({
-        itemId: variant.catalogId,
-        itemName: variant.name,
-        quantity: count,
-        photos: photoUrls
-      })
-    }
-  })
-
-  // 將組裝好的項目資料加入已選列表
-  addedItems.value.push({
-    qtySummary: summaryParts.join('，'),  // 顯示用的摘要文字
-    catalogItem: { type: currentItem.type },  // 家具類型資訊
-    backendItems: itemsForThisGroup  // 後端 API 需要的資料
-  })
-
-  // 重置當前編輯項目的資料
-  onFurnitureTypeChange()
-}
-
-/**
- * 從已選列表中移除指定項目
- * @param {number} index - 要移除的項目索引
- */
-function removeItem(index) {
-  addedItems.value.splice(index, 1)
-}
-
-/**
- * 計算屬性：已選項目的摘要文字
- * 將所有已添加的項目按家具類型分組並生成摘要文字
- */
-const itemSummaryText = computed(() => {
-  if (addedItems.value.length === 0) return ''
-
-  // 按家具類型分組
-  const grouped = {}
-  addedItems.value.forEach(group => {
-    const typeName = group.catalogItem?.type || '項目'
-    if (!grouped[typeName]) grouped[typeName] = []
-    grouped[typeName].push(group.qtySummary)
-  })
-  // 將分組結果組裝成顯示文字
-  return Object.entries(grouped).map(([typeName, arr]) => `${typeName}：${arr.join('，')}`).join('；')
-})
-
-/**
- * 提交申請函數
- * 驗證表單完整性並調用 API 建立申請單，成功後跳轉到成案頁面
- */
+// 提交申請函數
+// 驗證表單完整性並調用 API 建立申請單，成功後跳轉到成案頁面
 async function submitApplication() {
-  // 表單完整性驗證
   if (!form.stationId) { alert('請選擇放置地區'); return }
   if (!form.date)      { alert('請選擇清運日期'); return }
-  if (!form.scheduleId){ alert('請選擇清運時段'); return }
-  if (addedItems.value.length === 0) { alert('請至少添加一項家具到清運列表'); return }
-  if (form.date < todayStr) { alert('清運日期不得早於今天'); return }
 
-  // 整理所有家具項目和計算總數量
-  const allFurnitureItems = addedItems.value.flatMap(g => g.backendItems)
-  const totalItemsCount = allFurnitureItems.reduce((sum, fi) => sum + (fi.quantity || 0), 0)
+  // collect items from furnitureList where state.qty > 0
+  const items = []
+  for (const item of furnitureList.value) {
+    const s = stateByItemId[item.itemId]
+    if (s && s.qty > 0) {
+      items.push({
+        furnitureItemId: item.itemId,
+        itemName: item.itemName,
+        quantity: s.qty,
+        photos: (s.previewUrls || []).slice(0, s.qty)
+      })
+    }
+  }
 
-  // 構建提交給後端的資料結構
+  if (items.length === 0) { alert('請至少添加一項家具到清運列表'); return }
+  if (form.date < minDateStr) { alert('清運日期至少需為後天（請重新選擇）'); return }
+
+  const totalItemsCount = items.reduce((sum, it) => sum + (it.quantity || 0), 0)
+
   const payload = {
     userId: form.userId,
     stationId: form.stationId,
-    scheduleId: form.scheduleId,
     requestedDate: form.date,
     totalItems: totalItemsCount,
-    totalVolumeM3: 0,  // 體積計算（目前固定為0）
-    suggestedVehicle: 'FLATBED',  // 建議車型
-    status: 'SUBMITTED',  // 申請狀態
-    items: allFurnitureItems,
-    // 備援欄位（使用底線命名風格）
-    user_id: form.userId,
-    station_id: form.stationId,
-    schedule_id: form.scheduleId,
-    requested_date: form.date
+    suggestedVehicle: 'FLATBED',
+    status: 'SUBMITTED',
+    items
   }
 
   console.log('送出申請 payload:', payload)
 
   try {
-    // 調用建立申請 API
     const data = await createApplication(payload)
     console.log('建立申請回應:', data)
-
     const appId = data.applicationId || data.id
-    if (!appId) {
-      alert('後端回應缺少申請單編號')
-      return
-    }
+    if (!appId) { alert('後端回應缺少申請單編號'); return }
 
-    // 暫存申請草稿資料供成案頁面顯示
     const stationLabel = (stationOptions.value.find(s => s.value === form.stationId)?.label) || form.stationId
-    const scheduleLabel = (scheduleOptions.value.find(s => s.value === form.scheduleId)?.label) || ''
-    const draft = {
-      stationId: form.stationId,
-      stationLabel,
-      address: form.address || '',
-      requestedDate: form.date,
-      scheduleId: form.scheduleId,
-      scheduleLabel,
-      items: payload.items || []
-    }
+    const draft = { stationId: form.stationId, stationLabel, address: form.address || '', requestedDate: form.date, items: payload.items }
     sessionStorage.setItem(`caseDraft:${appId}`, JSON.stringify(draft))
-
-    // 記住最後建立的申請編號
     sessionStorage.setItem('lastAppId', appId)
-
-    // 跳轉到成案頁面
     router.push(`/case-created/${appId}`)
   } catch (err) {
-    console.error('提交失敗:', err?.response?.status, err?.response?.data || err)
-    alert('申請送出失敗。請到 Network 檢查 /api/applications 的 Response，提供給後端排查。')
+    const status = err?.response?.status
+    const data = err?.response?.data
+    console.error('提交失敗:', status, data || err)
+    const msg = data?.message || data?.error || (typeof data === 'string' ? data : '') || '申請送出失敗，請稍後再試。'
+    alert(msg)
   }
 }
 
@@ -689,17 +627,59 @@ function resetForm() {
   form.stationId = ''
   form.address = ''
   form.date = ''
-  form.scheduleId = ''
 
-  // 重置當前編輯項目資料
-  currentItem.type = '沙發'
-  currentItem.qty = [0, 0, 0]
-  currentItem.files = [[], [], []]
-  currentItem.fileNames = [[], [], []]
+  // 重置各家具的數量與上傳狀態
+  Object.keys(stateByItemId).forEach(key => {
+    const s = stateByItemId[key]
+    s.qty = 0
+    s.fileNames = []
+    s.previewUrls = []
+    s.filePaths = []
+  })
 
-  // 清空已添加項目列表
+  // 清空摘要
   addedItems.value = []
 }
+
+// 初始化：載入站點和家具資料
+onMounted(async () => {
+  try {
+    // 先讀登入資訊
+    const raw = localStorage.getItem('currentUser')
+    if (!raw) {
+      alert('尚未登入，請先登入再申請')
+      router.push('/login')
+      return
+    }
+
+    const currentUser = JSON.parse(raw)
+    if (!currentUser?.userId) {
+      alert('登入資訊不完整（缺少 userId），請重新登入')
+      router.push('/login')
+      return
+    }
+
+    // ⭐ 把 userId 塞回 form，之後 submitApplication 就會送對的人
+    form.userId = currentUser.userId
+
+    // 再初始化站點 & 家具資料（保持你現在的寫法）
+    const [resStations, resFurniture] = await Promise.all([
+      publicLookup.fetchStations(),
+      publicLookup.fetchFurnitureItems()
+    ])
+
+    stationOptions.value = resStations.data || []
+    furnitureList.value = resFurniture.data || []
+
+    const types = Object.keys(
+      furnitureList.value.reduce((acc, f) => { acc[f.type] = true; return acc }, {})
+    )
+    currentType.value = types[0] || ''
+  } catch (e) {
+    console.error('初始化失敗', e)
+    alert('初始化失敗，請重新整理或稍後再試')
+  }
+})
 </script>
 
 <style scoped>
@@ -771,6 +751,9 @@ function resetForm() {
 .btn-choose-file{background-color:#0057B8;border:1px solid #0057B8;border-radius:6px;min-height:44px;padding:0 16px;color:#fff;font-size:16px;font-weight:500;line-height:1.2;cursor:pointer;transition:filter .2s}
 .btn-choose-file:hover{filter:brightness(1.08)}
 .preview-file-name{margin-top:8px;font-size:14px;color:#000}
+/* clickable preview link */
+.link-preview{color:#0066cc;text-decoration:underline;cursor:pointer}
+.link-preview:hover{color:#004080}
 .add-item-row{margin-top:16px;text-align:center}
 .btn-add-item{width:100%;max-width:1200px;background-color:#0057B8;border:1px solid #0057B8;border-radius:6px;min-height:50px;color:#fff;font-size:16px;font-weight:500;line-height:1.2;cursor:pointer;transition:filter .2s}
 .btn-add-item:hover{filter:brightness(1.08)}

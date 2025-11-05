@@ -32,7 +32,9 @@ const routes = [
 
 // 建立 router 實例，使用 HTML5 History 模式
 const router = createRouter({
-    history: createWebHistory(),
+    // Respect Vite's base (import.meta.env.BASE_URL) so the router works
+    // whether the app is served at '/' or '/FurnitureRecycling_Frontend/'
+    history: createWebHistory(import.meta.env.BASE_URL),
     routes,
 })
 

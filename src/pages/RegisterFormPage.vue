@@ -153,6 +153,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authState } from '../stores/loginState.js'
+import { register } from '@/api/users.js'
 import ProcessSteps from '../components/common/ProcessSteps.vue'
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 import FloatingChatbot from '../components/common/FloatingChatbot.vue'
@@ -186,7 +187,7 @@ function confirmPolicy() {
 }
 
 // 加入會員按鈕邏輯
-function joinMember() {
+async function joinMember() {
   // 檢查必填欄位
   if (!form.name.trim()) {
     alert('請輸入姓名')
@@ -205,12 +206,34 @@ function joinMember() {
     return
   }
 
-  // 更新登入狀態
-  authState.isLoggedIn = true
-  authState.userName = form.name
+  try {
+    const payload = { name: form.name, email: form.email, phone: form.phone }
+    const res = await register(payload)
+    // 假設後端回傳 { userId, fullName, email }
+    const data = res?.data || {}
+    if (data.userId) {
+      authState.setCurrentUser({ userId: data.userId, fullName: data.fullName || data.name, email: data.email, phone: data.phone })
+      alert('成功加入會員！')
+      router.push('/apply')
+      return
+    }
+    // fallback: local mock only in development
+    if (import.meta.env && import.meta.env.DEV) {
+      const mock = { userId: '11111111-2222-3333-4444-555555555555', fullName: form.name, email: form.email, phone: form.phone }
+      try { localStorage.setItem('currentUser', JSON.stringify(mock)) } catch (e) { /* noop */ }
+      authState.setCurrentUser(mock)
+      alert('成功加入會員！（本地模擬）')
+      router.push('/apply')
+      return
+    }
 
-  console.log('加入會員資料：', form)
-  alert('成功加入會員！')
+    // In production, if backend didn't return userId, notify instead of writing a fake one
+    alert('註冊完成，但伺服器未回傳 userId，請稍後重新登入或聯絡系統管理員')
+    return
+  } catch (e) {
+    console.error('register failed', e)
+    alert('註冊失敗，請稍後再試')
+  }
 }
 
 // 下一步按鈕邏輯
