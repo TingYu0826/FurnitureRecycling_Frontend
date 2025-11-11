@@ -1,4 +1,9 @@
 // src/api/applications.js
+// =========================
+// 申請單相關 API 串接函式
+// =========================
+// 本檔案所有函式皆透過 http.js 封裝 axios 發送 API 請求
+// 用於前端與後端溝通申請單資料（建立、查詢、批次新增品項等）
 import http from './http.js'
 
 /**
@@ -6,7 +11,7 @@ import http from './http.js'
  * @function createApplication
  * @param {Object} payload - 申請單資料
  * @returns {Promise<Object>} 回傳建立後的申請單資料
- * POST /api/applications
+ * @description 串接 API：POST /api/applications
  */
 export const createApplication = (payload) =>
     http.post('/api/applications', payload).then(res => res.data)
@@ -15,7 +20,7 @@ export const createApplication = (payload) =>
  * 取得全部申請單
  * @function getAllApplications
  * @returns {Promise<Array>} 回傳所有申請單陣列
- * GET /api/applications
+ * @description 串接 API：GET /api/applications
  */
 export const getAllApplications = () =>
     http.get('/api/applications').then(res => res.data)
@@ -25,7 +30,7 @@ export const getAllApplications = () =>
  * @function getApplicationById
  * @param {string|number} applicationId - 申請單 ID
  * @returns {Promise<Object>} 回傳指定申請單資料
- * GET /api/applications/{id}
+ * @description 串接 API：GET /api/applications/{id}
  */
 export const getApplicationById = (applicationId) =>
     http.get(`/api/applications/${applicationId}`).then(res => res.data)
@@ -36,7 +41,7 @@ export const getApplicationById = (applicationId) =>
  * @param {string|number} applicationId - 申請單 ID
  * @param {Array} items - 品項資料陣列
  * @returns {Promise<Object>} 回傳新增後的品項資料
- * POST /api/applications/{applicationId}/items
+ * @description 串接 API：POST /api/applications/{applicationId}/items
  */
 export const addApplicationItems = (applicationId, items) =>
     http.post(`/api/applications/${applicationId}/items`, items).then(res => res.data)
@@ -46,7 +51,7 @@ export const addApplicationItems = (applicationId, items) =>
  * @function getApplicationItems
  * @param {string|number} applicationId - 申請單 ID
  * @returns {Promise<Array>} 回傳申請單品項陣列
- * GET /api/applications/{applicationId}/items
+ * @description 串接 API：GET /api/applications/{applicationId}/items
  */
 export const getApplicationItems = (applicationId) =>
     http.get(`/api/applications/${applicationId}/items`).then(res => res.data)

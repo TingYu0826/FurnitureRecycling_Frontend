@@ -1,5 +1,5 @@
 <template>
-  <!-- 頁尾區塊 -->
+  <!-- 頁尾區塊，網站最下方的資訊列 -->
   <footer class="footer">
     <div class="footer-inner">
       <!-- 品牌名稱 -->
@@ -17,48 +17,52 @@
 </template>
 
 <script setup>
-// 純展示 component，無邏輯
+
 </script>
 
 <style scoped>
-/* 頁尾主體樣式 */
+/* ========== 頁尾根元素 ========== */
+/* 歸零外距、建立 BFC（防止外距折疊）、設定背景與邊框 */
 .footer {
-  background: #EEEEEE;
-  color: #000000;
-  padding: 12px 20px;
+  margin: 0;                 /* 關鍵：消除外距 */
+  display: flow-root;        /* 關鍵：建立 BFC，避免外距折疊 */
+  background: #EEEEEE;       /* 頁尾底色 */
+  color: #000000;            /* 文字顏色 */
+  padding: 12px 20px;        /* 內距 */
   width: 100%;
-  border-top: 1px solid #dcdcdc;
+  border-top: 1px solid #dcdcdc; /* 頁尾上方細線 */
   box-sizing: border-box;
 }
 
-/* 內部容器：欄位排列 */
+/* ========== 內層容器 ========== */
+/* 垂直排列，置中，RWD 會變橫排 */
 .footer-inner {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: column;    /* 預設直向排列 */
+  gap: 4px;                  /* 欄位間距 */
   font-size: 12px;
   line-height: 1.4;
   text-align: center;
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 0 auto;            /* 水平置中 */
 }
 
-/* 平板：中等螢幕 */
+/* ========== 欄位樣式 ========== */
+.footer-col { font-weight: 400; color: #000; flex-shrink: 0; }
+.footer-brand { font-weight: 700; } /* 品牌名稱加粗 */
+.footer-contact { word-break: break-word; } /* 聯絡資訊自動換行 */
+.footer-copy { white-space: nowrap; } /* 版權宣告不換行 */
+
+/* ========== RWD：平板 ========== */
 @media (min-width: 576px) {
-  .footer-inner {
-    font-size: 12.5px;
-    gap: 6px;
-  }
+  .footer-inner { font-size: 12.5px; gap: 6px; }
 }
 
-/* 桌面：大螢幕三欄橫排 */
+/* ========== RWD：桌面橫排 ========== */
 @media (min-width: 768px) {
-  .footer {
-    padding: 16px 20px;
-  }
-
+  .footer { padding: 16px 20px; }
   .footer-inner {
-    flex-direction: row;
+    flex-direction: row;         /* 橫向排列 */
     justify-content: space-between;
     align-items: center;
     text-align: left;
@@ -67,58 +71,21 @@
   }
 }
 
-/* 大桌面：更大間距 */
+/* ========== RWD：大桌面 ========== */
 @media (min-width: 1200px) {
-  .footer {
-    padding: 18px 40px;
-  }
-
-  .footer-inner {
-    font-size: 14px;
-  }
+  .footer { padding: 18px 40px; }
+  .footer-inner { font-size: 14px; }
 }
 
-/* 欄位通用樣式 */
-.footer-col {
-  font-weight: 400;
-  color: #000;
-  flex-shrink: 0;
-}
-
-/* 品牌欄加粗 */
-.footer-brand {
-  font-weight: 700;
-}
-
-/* 聯絡資訊欄換行優化 */
-.footer-contact {
-  word-break: break-word;
-}
-
-/* 版權欄不換行 */
-.footer-copy {
-  white-space: nowrap;
-}
-
-/* 超小螢幕優化 */
+/* ========== RWD：超小螢幕 ========== */
 @media (max-width: 480px) {
-  .footer {
-    padding: 10px 15px;
-  }
-
-  .footer-inner {
-    font-size: 11px;
-    gap: 3px;
-  }
-
-  .footer-contact {
-    font-size: 10px;
-    line-height: 1.3;
-  }
-
-  .footer-copy {
-    white-space: normal;
-    font-size: 10px;
-  }
+  .footer { padding: 10px 15px; }
+  .footer-inner { font-size: 11px; gap: 3px; }
+  .footer-contact { font-size: 10px; line-height: 1.3; }
+  .footer-copy { white-space: normal; font-size: 10px; }
 }
+
+/* 再次保險，確保外距歸零與 BFC */
+.footer { margin:0; display:flow-root; }
+
 </style>
