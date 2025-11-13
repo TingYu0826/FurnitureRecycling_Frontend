@@ -1,10 +1,13 @@
 @import './base.css';
 
 #app {
-  max-width: 1280px;
+  width: 100%;
+  min-width: 0; /* 防止 flex 子元素溢出 */
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0;
   font-weight: normal;
+  box-sizing: border-box;
+  overflow-x: hidden; /* 防止水平滾動 */
 }
 
 a,
@@ -21,15 +24,24 @@ a,
   }
 }
 
+/* 確保所有螢幕尺寸都有適當設定 */
+@media (max-width: 1023px) {
+  #app {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+  }
+}
+
 @media (min-width: 1024px) {
   body {
-    display: flex;
-    place-items: center;
+    display: block;
   }
 
   #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
+    display: block;
+    max-width: 1280px;
+    padding: 0;
   }
 }

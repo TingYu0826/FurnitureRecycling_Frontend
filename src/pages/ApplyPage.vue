@@ -2,7 +2,7 @@
   <!-- 申請清運資料頁面 - 用戶填寫申請表單 -->
   <div class="apply-page-layout">
     <main class="apply-content">
-      <!-- 顯示申請流程步驟，當前為第2步 -->
+      <!-- 流程條：第 2 步 -->
       <ProcessSteps :activeStep="2" />
 
       <!-- 頁面標題 -->
@@ -11,7 +11,6 @@
       <section class="apply-outer-box">
         <!-- 區塊一：放置地點(必填) -->
         <div class="apply-block">
-          <!-- 區塊標題區域 -->
           <div class="apply-block-header">
             <img :src="locationIcon" alt="地點圖標" class="apply-block-icon" />
             <span class="apply-block-title">
@@ -20,43 +19,48 @@
             </span>
           </div>
 
-          <!-- 表單卡片容器 -->
           <div class="apply-card">
-            <!-- 台中市區域選擇 -->
+            <!-- 台中市區域選擇：必填＋即時清錯 -->
             <div class="form-row-inline">
               <label class="form-label">台中市</label>
-              <!-- 清運站點下拉選單，選擇時會觸發地址更新 -->
-              <select class="form-select" v-model="form.stationId" @change="onStationChange">
+              <select
+                  class="form-select"
+                  v-model="form.stationId"
+                  @change="() => { onStationChange(); errors.stationId='' }"
+                  :class="{ 'is-invalid': !!errors.stationId }"
+                  aria-invalid="true"
+              >
                 <option value="">請選定放置地區</option>
                 <option v-for="s in stationOptions" :key="s.value" :value="s.value">
                   {{ s.label }}
                 </option>
               </select>
+              <p v-if="errors.stationId" class="field-error" role="alert">{{ errors.stationId }}</p>
             </div>
 
-            <!-- 清運地址顯示區域 -->
+            <!-- 清運地址顯示（由站點查詢回填） -->
             <div class="form-row">
               <label class="form-label">清運地址：</label>
-              <!-- 未選擇地點時顯示提示文字 -->
               <div v-if="!form.address" class="address-placeholder-only">請先選擇清運地點</div>
-              <!-- 已選擇地點時顯示地址 -->
               <div v-else class="address-display-only">{{ form.address }}</div>
             </div>
 
-            <!-- 清運日期選擇 -->
+            <!-- 清運日期：必填＋最小日期限制（後天） -->
             <div class="form-row-inline">
               <label class="form-label">清運日期：</label>
-              <!-- 日期輸入框，限制不能選擇過去的日期 -->
               <input
                   class="form-select date-input"
                   type="date"
                   v-model="form.date"
-                  @change="onDateChange"
+                  @change="() => { onDateChange(); errors.date='' }"
                   :min="minDateStr"
+                  :class="{ 'is-invalid': !!errors.date }"
+                  aria-invalid="true"
               />
+              <p v-if="errors.date" class="field-error" role="alert">{{ errors.date }}</p>
             </div>
 
-            <!-- 放置資訊摘要確認區域 -->
+            <!-- 放置資訊摘要（站點＋日期已填時顯示） -->
             <section class="confirm-summary" v-if="placementSummaryText">
               <div class="summary-box">
                 <div class="summary-title">請確認放置資訊</div>
@@ -69,7 +73,6 @@
 
         <!-- 區塊二：清運內容填寫 -->
         <div class="apply-block">
-          <!-- 區塊標題區域 -->
           <div class="apply-block-header">
             <img :src="listIcon" alt="列表圖標" class="apply-block-icon" />
             <span class="apply-block-title">
@@ -78,105 +81,122 @@
             </span>
           </div>
 
-          <!-- 表單卡片容器 -->
           <div class="apply-card">
-            <!-- 家具選擇和數量設定區域 -->
+            <!-- 家具類型分頁選取 -->
             <div class="section-group">
-              <!-- 家具類型選擇 -->
               <div class="furniture-type-section">
                 <label class="form-label-bold">家具類型</label>
-                <!-- 家具類型下拉選單，切換時會顯示該 type 的 variants -->
                 <select class="form-select furniture-select" v-model="currentType">
                   <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
                 </select>
               </div>
 
-              <!-- 動態顯示當前家具類型的所有規格選項 -->
-              <div class="sofa-row" v-for="variant in variantsByType[currentType] || []" :key="variant.itemId">
-                 <!-- 家具規格資訊顯示 -->
-                 <div class="sofa-info">
-                   <div class="sofa-name">
+              <!-- 家具型號規格列（由後端品項轉換） -->
+              <div
+                  class="sofa-row"
+                  v-for="variant in variantsByType[currentType] || []"
+                  :key="variant.itemId"
+              >
+                <div class="sofa-info">
+                  <div class="sofa-name">
                     {{ variant.itemName }}
                     <span class="sofa-size">（{{ variant.sizeText }}）</span>
-                   </div>
-                 </div>
+                  </div>
+                </div>
 
-                 <!-- 數量調整控制項 -->
-                 <div class="sofa-qty-wrapper">
-                   <!-- 減少數量按鈕 -->
+                <!-- 數量調整（每個 itemId 單獨維護 state） -->
+                <div class="sofa-qty-wrapper">
                   <button class="qty-btn" type="button" @click="decQty(variant.itemId)">-</button>
-                  <!-- 當前數量顯示 -->
                   <div class="qty-value">{{ stateByItemId[variant.itemId]?.qty || 0 }}</div>
-                  <!-- 增加數量按鈕 -->
                   <button class="qty-btn" type="button" @click="incQty(variant.itemId)">+</button>
-                  <!-- 單位顯示（沙發:張, 床架:個） -->
                   <div class="qty-unit">{{ currentType === '床架' ? '個' : '張' }}</div>
-                 </div>
-               </div>
-             </div>
+                </div>
+              </div>
+            </div>
 
-             <!-- 照片上傳區域 -->
-             <div class="upload-area">
-               <!-- 重要提醒框 -->
-               <div class="upload-hint-box">
-                 <p class="upload-hint-strong">重要提醒：每個家具項目需上傳一張照片</p>
-                 <p class="upload-hint-desc">例如：單人座沙發2張 ＋ 三人座沙發1張 = 需上傳3張照片</p>
-               </div>
+            <!-- 照片上傳區域（每件家具需上傳對應張數） -->
+            <div class="upload-area">
+              <div class="upload-hint-box">
+                <p class="upload-hint-strong">重要提醒：每個家具項目需上傳一張照片</p>
+                <p class="upload-hint-desc">例如：單人座沙發2張＋三人座沙發1張＝需上傳3張照片</p>
+              </div>
 
-               <!-- 根據選擇數量顯示所需照片總數 -->
-               <div class="upload-summary" v-if="totalPhotoCount > 0">
+              <div class="upload-summary" v-if="totalPhotoCount > 0">
                 <p class="upload-summary-text">
-                  根據您選擇的數量，需要上傳
-                  <strong>{{ totalPhotoCount }}</strong>
-                  張照片
+                  根據您選擇的數量，需要上傳 <strong>{{ totalPhotoCount }}</strong> 張照片
                 </p>
               </div>
 
-               <!-- 為每個有數量的家具規格顯示上傳區域（列出所有 type 中 qty>0 的項目） -->
+              <!-- 只對「數量 > 0」的項目渲染上傳列 -->
               <div v-for="item in furnitureList" :key="item.itemId">
-                <div v-if="(stateByItemId[item.itemId]?.qty || 0) > 0" class="individual-upload-section">
+                <div
+                    v-if="(stateByItemId[item.itemId]?.qty || 0) > 0"
+                    class="individual-upload-section"
+                    :class="{ 'group-invalid': !!errors.photosByItem[item.itemId] }"
+                >
                   <h4 class="upload-section-title">
                     {{ item.itemName }} ({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})
                   </h4>
 
                   <div class="upload-field">
-                    <p class="upload-note">需要上傳 {{ stateByItemId[item.itemId].qty }} 張照片（JPG 或 PNG 格式，每張不超過5MB）</p>
-                    <p class="upload-status">已上傳：{{ stateByItemId[item.itemId].previewUrls.length }} / {{ stateByItemId[item.itemId].qty }} 張</p>
+                    <p class="upload-note">需要上傳 {{ stateByItemId[item.itemId].qty }} 張照片（JPG 或 PNG，≤5MB）</p>
+                    <p class="upload-status">
+                      已上傳：{{ stateByItemId[item.itemId].previewUrls.length }} / {{ stateByItemId[item.itemId].qty }} 張
+                    </p>
 
                     <div class="upload-row">
+                      <!-- 隱藏 input，以按鈕觸發 -->
                       <input
-                        type="file"
-                        :ref="el => setFileInputRef(item.itemId, el)"
-                        class="file-input"
-                        @change="(e) => onFileChange(e, item.itemId)"
-                        style="display:none;"
-                        multiple
-                        accept="image/jpeg,image/jpg,image/png"
+                          type="file"
+                          :ref="el => setFileInputRef(item.itemId, el)"
+                          class="file-input"
+                          @change="(e) => onFileChange(e, item.itemId)"
+                          style="display:none;"
+                          multiple
+                          accept="image/jpeg,image/jpg,image/png"
                       />
-                      <button type="button" class="btn-choose-file" @click="triggerFileInput(item.itemId)">選擇照片 (可多選)</button>
+                      <button type="button" class="btn-choose-file" @click="triggerFileInput(item.itemId)">
+                        選擇照片（可多選）
+                      </button>
                     </div>
 
+                    <!-- 已選檔案清單＋刪除 -->
                     <div v-if="stateByItemId[item.itemId].fileNames.length > 0" class="preview-files">
-                      <div v-for="(name, idx) in stateByItemId[item.itemId].fileNames" :key="idx" class="preview-file-item">
-                        <a :href="stateByItemId[item.itemId].previewUrls[idx]" target="_blank" rel="noopener noreferrer" class="preview-file-name link-preview">{{ name }}</a>
+                      <div
+                          v-for="(name, idx) in stateByItemId[item.itemId].fileNames"
+                          :key="idx"
+                          class="preview-file-item"
+                      >
+                        <a
+                            :href="stateByItemId[item.itemId].previewUrls[idx]"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="preview-file-name link-preview"
+                        >
+                          {{ name }}
+                        </a>
                         <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
                   </div>
+
+                  <p v-if="errors.photosByItem[item.itemId]" class="field-error" role="alert">
+                    {{ errors.photosByItem[item.itemId] }}
+                  </p>
                 </div>
               </div>
-               <!-- 未選擇任何數量時的提示 -->
-               <div v-if="totalPhotoCount === 0" class="no-quantity-hint">
-                 <p class="upload-hint-desc">請先選擇家具數量，然後上傳對應的照片</p>
-               </div>
 
-               <!-- 添加到清運列表的按鈕 -->
-               <div class="add-item-row">
-                 <button type="button" class="btn-add-item" @click="addItem">添 加 到 已 選 家 具</button>
-               </div>
-             </div>
+              <div v-if="totalPhotoCount === 0" class="no-quantity-hint">
+                <p class="upload-hint-desc">請先選擇家具數量，然後上傳對應的照片</p>
+              </div>
 
-            <!-- 清運內容摘要確認區域 -->
+              <!-- 將目前各品項數量彙總為「已選清單」 -->
+              <div class="add-item-row">
+                <button type="button" class="btn-add-item" @click="addItem">添 加 到 已 選 家 具</button>
+              </div>
+            </div>
+
+            <!-- 清運內容摘要（已選清單） -->
             <section class="confirm-summary" v-if="itemSummaryText">
               <div class="summary-box">
                 <div class="summary-title">請確認清運內容</div>
@@ -185,19 +205,16 @@
               </div>
             </section>
 
-            <!-- 已添加項目列表區域 -->
-            <div class="added-list-wrapper">
-              <!-- 列表標題，顯示已添加項目數量 -->
+            <!-- 已添加清單（若完全沒選則整塊高亮提示） -->
+            <div class="added-list-wrapper" :class="{ 'group-invalid': !!errors.items }">
               <div class="added-list-header">已添加項目({{ addedItems.length }})</div>
+              <p v-if="errors.items" class="field-error" role="alert">{{ errors.items }}</p>
+
               <div class="added-list-box">
-                <!-- 空狀態提示 -->
                 <div v-if="addedItems.length === 0" class="empty-text">尚未添加任何項目</div>
-                <!-- 已添加項目列表 -->
                 <ul v-else class="added-list-ul">
                   <li v-for="(it, i) in addedItems" :key="i" class="added-item-row">
-                    <!-- 項目摘要文字 -->
                     <div class="added-item-text">{{ it.catalogItem.type }}：{{ it.qtySummary }}</div>
-                    <!-- 刪除項目按鈕 -->
                     <button class="added-remove-btn" type="button" @click="removeItem(i)">刪除</button>
                   </li>
                 </ul>
@@ -206,22 +223,16 @@
           </div>
         </div>
 
-        <!-- 底部操作按鈕區域 -->
+        <!-- 底部操作 -->
         <div class="action-row bottom-action-row">
-          <!-- 返回上一步按鈕 -->
           <button class="primary-solid-btn" type="button" @click="goBack">返回上一步</button>
-          <!-- 重新填寫按鈕，會清空所有表單內容 -->
           <button class="primary-outline-btn" type="button" @click="resetForm">重新填寫</button>
         </div>
 
-        <!-- 提交申請區域 -->
+        <!-- 提交 -->
         <div class="submit-row">
-          <!-- 主要提交按鈕 -->
           <button class="btn-submit-main" type="button" @click="submitApplication">送 出 申 請</button>
-          <!-- 回到頂部按鈕組件 -->
           <ScrollTopButton />
-          <!-- 浮動聊天機器人組件 -->
-          <FloatingChatbot />
         </div>
       </section>
     </main>
@@ -229,34 +240,126 @@
 </template>
 
 <script setup>
-// Vue 核心功能導入
-import { reactive, ref, computed, onMounted } from 'vue'
+/**
+ * 本檔案的核心邏輯：
+ * 1) 狀態管理
+ *    - form：放置資訊（站點/地址/日期）與申請人基本資料（userId...）
+ *    - furnitureList：後端家具品項清單
+ *    - stateByItemId：每個家具 itemId 的數量與上傳檔案狀態
+ *    - addedItems：將「各 item 的數量」彙整成「使用者看得懂的摘要清單」
+ * 2) 權限與流程
+ *    - onMounted：若未登入，直接導去登入頁；已登入則初始化必需資料
+ *    - submitApplication：雙層檢查（登入 + 欄位驗證），打後端建立申請單
+ * 3) 體驗優化
+ *    - localStorage 草稿機制：自動儲存/載入，返回時保留填寫內容
+ *    - 文件上傳：檔案類型/大小限制，上傳到 Supabase Storage，僅存 publicUrl
+ */
+
+import { reactive, ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { authState } from '@/stores/loginState.js' // ✅ 新增：從 store 讀取登入狀態，作為前端最後防線
 
-// 組件導入
-import ProcessSteps from '../components/common/ProcessSteps.vue'  // 流程步驟組件
-import ScrollTopButton from '@/components/common/ScrollTopButton.vue'  // 回到頂部按鈕
-import FloatingChatbot from '@/components/common/FloatingChatbot.vue'  // 浮動聊天機器人
+// 共用元件
+import ProcessSteps from '../components/common/ProcessSteps.vue'
+import ScrollTopButton from '@/components/common/ScrollTopButton.vue'
 
-// 圖片資源導入
-import locationIcon from '../assets/applicationpage/location.png'  // 地點圖標
-import listIcon from '../assets/applicationpage/list.png'  // 列表圖標
+// 圖片
+import locationIcon from '../assets/applicationpage/location.png'
+import listIcon from '../assets/applicationpage/list.png'
 
-// API 服務導入
-import { createApplication } from '@/api/applications.js'
-import * as publicLookup from '@/api/publicLookup.js'
-import { fetchStationDetail } from '@/api/stations.js'  // 站點詳細資訊 API
-import { supabase } from '@/api/supabaseClient.js'
+// =========================
+// 【API 匯入】後端 API 與外部服務
+// =========================
+import { createApplication } from '@/api/applications.js' // 送出申請單
+import * as publicLookup from '@/api/publicLookup.js'     // 取得站點、家具清單
+import { fetchStationDetail } from '@/api/stations.js'     // 取得站點詳細
+import { supabase } from '@/api/supabaseClient.js'         // 圖片上傳
 
-// 路由實例
+// 路由
 const router = useRouter()
 
-// 站點下拉
+/* =========================
+   一、草稿儲存工具（LocalStorage）
+   目的：離開頁面或返回時保留使用者已填資料
+   設計考量：
+   - 存放序列化後的 plain object，避免 Vue Proxy
+   - 載入時保留目前登入的 userId（以當前 session 為準）
+   - 若只有 stationId 沒 address，會再呼叫一次站點 API 以補地址
+   ========================= */
+const DRAFT_KEY = 'applyPage:draft:v1'
+
+// 將 reactive 物件轉 plain，避免 Proxy 寫入 localStorage
+function toPlain(obj) {
+  return JSON.parse(JSON.stringify(obj))
+}
+
+// 寫入草稿
+function saveDraft() {
+  const payload = {
+    form: toPlain(form),
+    stateByItemId: toPlain(stateByItemId),
+    addedItems: toPlain(addedItems.value),
+    currentType: currentType.value,
+    ts: Date.now()
+  }
+  // NOTE: localStorage 可能在隱身模式或 quota 滿時失敗，caller 可包 try/catch
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
+}
+
+// 載入草稿
+// 回傳值：bool 表示是否成功載入（若沒有草稿或解析錯誤則回傳 false）
+function loadDraft() {
+  const raw = localStorage.getItem(DRAFT_KEY)
+  if (!raw) return false
+  try {
+    const d = JSON.parse(raw)
+
+    // 表單：userId 以當前登入為準，不覆蓋（避免草稿導致 userId 舊化）
+    Object.assign(form, {
+      userId: form.userId,
+      name: d.form?.name ?? form.name,
+      email: d.form?.email ?? form.email,
+      phone: d.form?.phone ?? form.phone,
+      stationId: d.form?.stationId ?? '',
+      address: d.form?.address ?? '',
+      date: d.form?.date ?? ''
+    })
+
+    // 各項目狀態（數量、已上傳連結）
+    Object.keys(d.stateByItemId || {}).forEach(k => {
+      stateByItemId[k] = d.stateByItemId[k]
+    })
+
+    addedItems.value = Array.isArray(d.addedItems) ? d.addedItems : []
+    currentType.value = d.currentType || currentType.value
+
+    // 若只有站點 ID 沒地址，補抓一次地址
+    if (form.stationId && !form.address) onStationChange()
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+// 清除草稿
+function clearDraft() {
+  localStorage.removeItem(DRAFT_KEY)
+}
+
+/* =========================
+   二、頁面資料狀態
+   ========================= */
+// =========================
+// 【響應式】站點選項（下拉選單用）
+// =========================
 const stationOptions = ref([])
 
-// 表單資料
+// =========================
+// 【響應式】申請人與放置資訊（表單資料）
+// =========================
 const form = reactive({
-  userId: '', // 一開始先留空，啟動時會從 localStorage 或 authState 填入
+  userId: '',
   name: '',
   email: '',
   phone: '',
@@ -265,25 +368,25 @@ const form = reactive({
   date: ''
 })
 
-// 嘗試從 localStorage 載入先前登入的使用者，並把 userId 填回 form
+// 初始嘗試從 localStorage 還原登入者基本資料（非權限判定，只是回填 UI）
 try {
   const raw = localStorage.getItem('currentUser')
   if (raw) {
     const u = JSON.parse(raw)
     if (u?.userId) form.userId = u.userId
-    // 如果 localStorage 有使用者資訊，一併回填姓名/信箱/電話到表單（方便顯示與編輯）
     if (u?.fullName) form.name = u.fullName
     else if (u?.name) form.name = u.name
     if (u?.email) form.email = u.email
     if (u?.phone) form.phone = u.phone
   }
-} catch (e) {
-  // ignore parse errors
-}
+} catch {}
 
-// 日期：至少後天
+// 日期下限：至少後天（避免選擇太近日期）
 const minDate = new Date()
 minDate.setDate(minDate.getDate() + 2)
+// =========================
+// 【純 JS 工具】日期格式化（yyyy-mm-dd）
+// =========================
 function formatDateLocal(d) {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -292,21 +395,19 @@ function formatDateLocal(d) {
 }
 const minDateStr = formatDateLocal(minDate)
 
-// 格式化單位顯示的 helper（保留到 variantsByType 前面）
+// =========================
+// 【純 JS 工具】尺寸顯示（四捨五入到小數第二位）
+// =========================
 function formatDimension(val) {
   if (val === null || val === undefined) return '—'
   const n = Number(val)
   if (Number.isNaN(n)) return '—'
-  // 四捨五入到小數第 2 位，並去掉多餘的 0
   return (Math.round(n * 100) / 100).toString()
 }
 
-// 新增：從後端撈的全部家具清單（原本的 allFurnitureItems）
-const furnitureList = ref([]) // 每筆: { itemId, itemName, lengthM, widthM, heightM, type }
-// 當前選擇的 type
-const currentType = ref('')
-
-// variantsByType 改成使用你要的格式：約 0.9m × 1.88m × 0.45m
+/* 家具清單與分類（由後端拉取） */
+const furnitureList = ref([])        // 後端品項
+const currentType = ref('')          // 目前選擇的類型分頁
 const variantsByType = computed(() => {
   const map = {}
   for (const f of furnitureList.value) {
@@ -317,95 +418,76 @@ const variantsByType = computed(() => {
       lengthM: f.lengthM,
       widthM: f.widthM,
       heightM: f.heightM,
-      sizeText: `約 ${formatDimension(f.lengthM)}m × ${formatDimension(f.widthM)}m × ${formatDimension(f.heightM)}m`,
+      sizeText: `約 ${formatDimension(f.lengthM)}m × ${formatDimension(f.widthM)}m × ${formatDimension(f.heightM)}m`
     })
   }
   return map
 })
-
 const typeOptions = computed(() => Object.keys(variantsByType.value))
 
-// 每個 itemId 的狀態
+// =========================
+// 【響應式】每個 item 的狀態（數量、已上傳檔名與預覽 URL、遠端路徑）
+// =========================
 const stateByItemId = reactive({})
 function ensureItemState(itemId) {
   if (!stateByItemId[itemId]) {
-    stateByItemId[itemId] = {
-      qty: 0,
-      fileNames: [],
-      previewUrls: [],
-      // optional: filePaths for remote deletion
-      filePaths: []
-    }
+    stateByItemId[itemId] = { qty: 0, fileNames: [], previewUrls: [], filePaths: [] }
   }
   return stateByItemId[itemId]
 }
 
-// file input refs keyed by itemId
+// =========================
+// 【響應式】檔案 input refs（以按鈕觸發隱藏 input）
+// =========================
 const fileInputRefs = ref({})
-function setFileInputRef(itemId, el) {
-  if (!el) return
-  fileInputRefs.value[itemId] = el
-}
-function triggerFileInput(itemId) {
-  const el = fileInputRefs.value[itemId]
-  if (el) el.click()
-}
+function setFileInputRef(itemId, el) { if (el) fileInputRefs.value[itemId] = el }
+function triggerFileInput(itemId) { fileInputRefs.value[itemId]?.click() }
 
-// total photo count computed
+// =========================
+// 【響應式】需上傳的總照片數（= 所有 item 的 qty 加總）
+// =========================
 const totalPhotoCount = computed(() =>
-  Object.values(stateByItemId).reduce((sum, s) => sum + (s.qty || 0), 0)
+    Object.values(stateByItemId).reduce((sum, s) => sum + (s.qty || 0), 0)
 )
 
-// 「已添加項目」清單，用來顯示摘要（只是顯示用，不影響後端 payload）
+// =========================
+// 【響應式】將各 item 的數量聚合成「已選清單」供使用者檢查
+// =========================
 const addedItems = ref([])
-
+// 【方法/事件處理】彙整已選家具
 function addItem() {
-  // 從目前 stateByItemId 把有 qty 的項目抓出來
   const temp = []
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
     if (s && s.qty > 0) {
       const unit = item.type === '床架' ? '個' : '張'
-      temp.push({
-        type: item.type,
-        text: `${item.itemName} x ${s.qty} ${unit}`
-      })
+      temp.push({ type: item.type, text: `${item.itemName} x ${s.qty} ${unit}` })
     }
   }
-
-  // 依 type 分組，組成摘要格式
   const grouped = {}
   for (const t of temp) {
     if (!grouped[t.type]) grouped[t.type] = []
     grouped[t.type].push(t.text)
   }
-
   addedItems.value = Object.entries(grouped).map(([type, arr]) => ({
     catalogItem: { type },
     qtySummary: arr.join('，')
   }))
 }
-
 const itemSummaryText = computed(() => {
   if (!addedItems.value.length) return ''
-  return addedItems.value
-    .map(it => `${it.catalogItem.type}：${it.qtySummary}`)
-    .join('；')
+  return addedItems.value.map(it => `${it.catalogItem.type}：${it.qtySummary}`).join('；')
 })
+// 【方法/事件處理】移除已選家具
+function removeItem(i) { addedItems.value.splice(i, 1) }
 
-function removeItem(index) {
-  addedItems.value.splice(index, 1)
-}
-
-// 數量控制函數：itemId-based
-function incQty(itemId) {
-  const s = ensureItemState(itemId)
-  s.qty++
-}
+/* 數量調整：同時處理刪減時的檔案對齊 */
+function incQty(itemId) { ensureItemState(itemId).qty++ }
 function decQty(itemId) {
   const s = ensureItemState(itemId)
   if (s.qty > 0) {
     s.qty--
+    // 若減少數量，裁掉多餘的已上傳清單，避免「需上傳張數 < 已上傳」的矛盾
     if (s.fileNames.length > s.qty) {
       s.fileNames = s.fileNames.slice(0, s.qty)
       s.previewUrls = s.previewUrls.slice(0, s.qty)
@@ -414,152 +496,168 @@ function decQty(itemId) {
   }
 }
 
-// 上傳檔案（itemId-based）
+/* =========================
+   三、表單與檔案上傳
+   =========================
+   - 表單驗證：確保必要欄位皆已填寫且格式正確
+   - 圖片上傳：限制檔型/大小，上傳至 Supabase Storage，保存 publicUrl 與原檔名
+   ========================= */
+
+/* 圖片上傳：限制檔型/大小，上傳至 Supabase Storage，保存 publicUrl 與原檔名 */
 async function onFileChange(e, itemId) {
   const state = ensureItemState(itemId)
-  const files = Array.from(e.target.files || [])
   const required = state.qty
-  if (!required || required <= 0) {
-    alert('請先選擇數量')
-    return
-  }
+  if (!required) return
 
-  const selected = files.slice(0, required)
-  const validNames = []
-  const validUrls = []
-  const validPaths = []
+  const files = Array.from(e.target.files || []).slice(0, required)
+  const names = []
+  const urls = []
+  const paths = []
 
-  for (const file of selected) {
-    // 1) 副檔名與格式檢查
-    if (!file.type.match(/^image\/(jpeg|jpg|png)$/)) {
-      alert(`檔案 "${file.name}" 不是 JPG/PNG，將略過`)
-      continue
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      alert(`檔案 "${file.name}" 超過 5MB，將略過`)
-      continue
-    }
+  for (const file of files) {
+    // 檢查 MIME 與大小：不符合的檔案會被略過
+    if (!/^image\/(jpeg|jpg|png)$/.test(file.type)) continue
+    if (file.size > 5 * 1024 * 1024) continue
 
-    // 2) 產生「安全檔名」：移除中文、空白等特殊字元，只留英數與 _ -
-    const originalName = file.name
-    const dotIndex = originalName.lastIndexOf('.')
-    const baseName = dotIndex >= 0 ? originalName.slice(0, dotIndex) : originalName
-    const ext = dotIndex >= 0 ? originalName.slice(dotIndex + 1) : 'jpg'
-
-    // 只保留 a-z A-Z 0-9 _ -，其他都拿掉
-    const safeBase = baseName.replace(/[^a-zA-Z0-9_-]/g, '')
-    const finalBase = safeBase || 'file'
-
-    const safeFileName = `${Date.now()}_${finalBase}.${ext}`
-    const filePath = `uploads/${safeFileName}` // ✅ 不再直接用中文檔名當 key
+    // 產生唯一路徑：避免覆蓋；過濾檔名中的特殊字元
+    const dot = file.name.lastIndexOf('.')
+    const ext = dot >= 0 ? file.name.slice(dot + 1) : 'jpg'
+    const base = (dot >= 0 ? file.name.slice(0, dot) : file.name).replace(/[^a-zA-Z0-9_-]/g, '') || 'file'
+    const key = `uploads/${Date.now()}_${base}.${ext}`
 
     try {
-      const { error } = await supabase
-        .storage
-        .from('recycle-uploads')
-        .upload(filePath, file)
-
-      console.log('Supabase upload result for', originalName, filePath, error)
-
-      if (error) {
-        console.error('Supabase upload error', error)
-        alert(`上傳失敗：${originalName}`)
-        continue
-      }
-
-      const { data: publicData } = supabase
-        .storage
-        .from('recycle-uploads')
-        .getPublicUrl(filePath)
-      const publicUrl = publicData?.publicUrl || ''
-
-      // 將原始顯示名稱保留給使用者，實際 key 存 filePath
-      validNames.push(originalName)
-      validUrls.push(publicUrl)
-      validPaths.push(filePath)
-    } catch (err) {
-      console.error('Upload exception', err)
-      alert(`上傳失敗：${originalName}`)
+      // 串接 API：上傳圖片到 Supabase Storage
+      const { error } = await supabase.storage.from('recycle-uploads').upload(key, file)
+      if (error) continue
+      // 串接 API：取得圖片 publicUrl
+      const { data } = supabase.storage.from('recycle-uploads').getPublicUrl(key)
+      names.push(file.name)
+      urls.push(data?.publicUrl || '')
+      paths.push(key)
+    } catch {
+      // 單檔失敗略過，避免整批中斷
     }
   }
 
-  // 覆蓋 state
-  state.fileNames = validNames
-  state.previewUrls = validUrls
-  state.filePaths = validPaths
+  // 將上傳結果寫回對應 item state
+  state.fileNames = names
+  state.previewUrls = urls
+  state.filePaths = paths
 
-  // 清 input 值，避免選同一檔案時 change 不觸發
-  try { e.target.value = '' } catch (e2) { /* ignore */ }
+  // 清 input 值，避免同檔無法重選
+  try { e.target.value = '' } catch {}
 }
 
+/* 刪除單一已上傳紀錄（此處不直接刪雲端檔案，僅移除 UI 與 payload） */
 function removeFile(itemId, idx) {
   const s = ensureItemState(itemId)
-  if (s.fileNames && s.fileNames[idx]) s.fileNames.splice(idx, 1)
-  if (s.previewUrls && s.previewUrls[idx]) s.previewUrls.splice(idx, 1)
-  if (s.filePaths && s.filePaths[idx]) {
-    // optional: delete remote file
-    s.filePaths.splice(idx, 1)
-    // we won't auto-delete remote by default; implement if desired
-    // const removed = s.filePaths.splice(idx,1)[0]
-    // await supabase.storage.from('recycle-uploads').remove([removed])
-  }
+  s.fileNames.splice(idx, 1)
+  s.previewUrls.splice(idx, 1)
+  s.filePaths.splice(idx, 1)
 }
 
-/**
- * 清運站點變更處理函數
- * 當用戶選擇清運站點時，自動載入該站點的地址資訊
- */
+// =========================
+// 【API 串接】站點改變時回填站點的清運地址
+// =========================
 async function onStationChange() {
-  form.address = ''  // 重置地址
+  form.address = ''
   if (!form.stationId) return
-
   try {
+    // 串接 API：取得站點詳細
     const res = await fetchStationDetail(form.stationId)
     form.address = res.data?.address || ''
   } catch (e) {
     console.error('取得站點詳細失敗', e)
   }
 }
+function onDateChange() { /* 保留擴充點，例如限制週末不可選等 */ }
 
-/**
- * 清運日期變更處理函數
- * 當用戶選擇日期時，載入該日期可用的清運時段
- */
-function onDateChange() {
-  // 目前日期變更不需要做額外的 API 呼叫
-  if (!form.date) {
-    // no-op：保留此判斷以便未來擴充
-  }
-}
-
-/**
- * 計算屬性：放置資訊摘要文字
- * 根據用戶選擇的站點、日期、時段生成確認文字
- */
+/* 放置資訊摘要（顯示「何時放到哪裡」與「前一日 17:00 前完成」） */
 const placementSummaryText = computed(() => {
   if (!form.date || !form.stationId) return ''
-
   const stationObj = stationOptions.value.find(s => s.value === form.stationId)
   const stationLabel = stationObj ? stationObj.label : form.stationId
-
   const d = new Date(form.date)
   if (Number.isNaN(d.getTime())) return ''
-
-  const prev = new Date(d)
-  prev.setDate(d.getDate() - 1)
+  const prev = new Date(d); prev.setDate(d.getDate() - 1)
   const prevStr = formatDateLocal(prev)
-
-  // 兩行文字，用 \n 換行，summary-line 的 CSS 有 white-space: pre-line
   return `於 ${form.date} 請將家具放置於「${stationLabel}」。\n並請在 ${prevStr} 17:00 前完成家具放置。`
 })
 
-// 提交申請函數
-// 驗證表單完整性並調用 API 建立申請單，成功後跳轉到成案頁面
-async function submitApplication() {
-  if (!form.stationId) { alert('請選擇放置地區'); return }
-  if (!form.date)      { alert('請選擇清運日期'); return }
+// =========================
+// 【響應式】驗證狀態
+// =========================
+const errors = reactive({
+  stationId: '',
+  date: '',
+  items: '',
+  photosByItem: {} // { [itemId]: message }
+})
+// 【方法/事件處理】清除錯誤
+function clearErrors() {
+  errors.stationId = ''
+  errors.date = ''
+  errors.items = ''
+  errors.photosByItem = {}
+}
 
-  // collect items from furnitureList where state.qty > 0
+// 表單驗證：站點/日期/至少 1 項家具/照片數量對齊
+// 回傳值：boolean，true 表示驗證通過
+function validateForm() {
+  clearErrors()
+  let ok = true
+
+  if (!form.stationId) { errors.stationId = '必須填寫'; ok = false }
+  if (!form.date) { errors.date = '必須填寫'; ok = false }
+  else if (form.date < minDateStr) { errors.date = `日期至少為 ${minDateStr}（後天）`; ok = false }
+
+  const anyQty = furnitureList.value.some(it => (stateByItemId[it.itemId]?.qty || 0) > 0)
+  if (!anyQty) { errors.items = '請至少選擇 1 項家具並設定數量'; ok = false }
+
+  for (const it of furnitureList.value) {
+    const s = stateByItemId[it.itemId]
+    if (!s || s.qty === 0) continue
+    const uploaded = (s.previewUrls || []).length
+    if (uploaded < s.qty) {
+      errors.photosByItem[it.itemId] = `此項需上傳 ${s.qty} 張照片，已上傳 ${uploaded} 張`
+      ok = false
+    }
+  }
+
+  return ok
+}
+
+// 聚焦第一個錯誤欄位，降低修正成本
+async function focusFirstError() {
+  await nextTick()
+  const first = document.querySelector('.is-invalid') || document.querySelector('.group-invalid')
+  first?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  ;(first)?.focus?.()
+}
+
+/* =========================
+   四、提交／返回／重設
+   ========================= */
+async function submitApplication() {
+  // ✅ 送出前的「登入雙檢」：優先讀取 store，備援讀取 localStorage
+  const loggedByStore = !!authState.isLoggedIn
+  let loggedByLocal
+  try {
+    const raw = localStorage.getItem('currentUser')
+    const u = raw ? JSON.parse(raw) : null
+    loggedByLocal = !!u?.userId
+  } catch { loggedByLocal = false }
+
+  if (!(loggedByStore || loggedByLocal)) {
+    alert('請先登入會員再送出申請')
+    router.push({ name: 'login', query: { redirect: '/apply' } })
+    return
+  }
+
+  // 欄位驗證
+  if (!validateForm()) { await focusFirstError(); return }
+
+  // 整理 items payload：逐一將各品項的數量與照片映射到後端格式
   const items = []
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
@@ -572,10 +670,6 @@ async function submitApplication() {
       })
     }
   }
-
-  if (items.length === 0) { alert('請至少添加一項家具到清運列表'); return }
-  if (form.date < minDateStr) { alert('清運日期至少需為後天（請重新選擇）'); return }
-
   const totalItemsCount = items.reduce((sum, it) => sum + (it.quantity || 0), 0)
 
   const payload = {
@@ -583,221 +677,298 @@ async function submitApplication() {
     stationId: form.stationId,
     requestedDate: form.date,
     totalItems: totalItemsCount,
-    suggestedVehicle: 'FLATBED',
+    suggestedVehicle: 'FLATBED', // TODO：可日後根據體積自動判斷
     status: 'SUBMITTED',
     items
   }
 
-  console.log('送出申請 payload:', payload)
-
   try {
+    // 串接 API：送出申請單
     const data = await createApplication(payload)
-    console.log('建立申請回應:', data)
     const appId = data.applicationId || data.id
     if (!appId) { alert('後端回應缺少申請單編號'); return }
 
+    // 送出成功後清草稿，避免回上一頁看到舊資料殘留
+    clearDraft()
+
+    // 將關鍵資訊帶到「案件成立」頁作顯示
     const stationLabel = (stationOptions.value.find(s => s.value === form.stationId)?.label) || form.stationId
     const draft = { stationId: form.stationId, stationLabel, address: form.address || '', requestedDate: form.date, items: payload.items }
     sessionStorage.setItem(`caseDraft:${appId}`, JSON.stringify(draft))
     sessionStorage.setItem('lastAppId', appId)
+
     router.push(`/case-created/${appId}`)
   } catch (err) {
-    const status = err?.response?.status
-    const data = err?.response?.data
-    console.error('提交失敗:', status, data || err)
-    const msg = data?.message || data?.error || (typeof data === 'string' ? data : '') || '申請送出失敗，請稍後再試。'
+    const msg = err?.response?.data?.message || '申請送出失敗，請稍後再試。'
     alert(msg)
   }
 }
 
-/**
- * 返回上一頁函數
- * 使用瀏覽器的歷史記錄返回上一頁
- */
+/** 返回上一頁前保存草稿，確保回來仍在 */
 function goBack() {
+  saveDraft()
   window.history.back()
 }
 
-/**
- * 重置表單函數
- * 清空所有表單資料，回到初始狀態
- */
+/** 重新填寫：清畫面＋清本機草稿 */
 function resetForm() {
-  // 重置基本表單資料
   form.stationId = ''
   form.address = ''
   form.date = ''
-
-  // 重置各家具的數量與上傳狀態
-  Object.keys(stateByItemId).forEach(key => {
-    const s = stateByItemId[key]
-    s.qty = 0
-    s.fileNames = []
-    s.previewUrls = []
-    s.filePaths = []
+  Object.keys(stateByItemId).forEach(k => {
+    const s = stateByItemId[k]
+    s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []
   })
-
-  // 清空摘要
   addedItems.value = []
+  clearErrors()
+  clearDraft()
 }
 
-// 初始化：載入站點和家具資料
+/* =========================
+   五、初始化與自動儲存
+   =========================
+   初始化會：
+   - 檢查 localStorage currentUser（若無則導到登入）
+   - 平行拉取站點與家具清單
+   - 設定預設分頁並嘗試載入草稿
+   自動儲存：
+   - 使用 watch 監聽重要狀態並在使用者停止輸入 400ms 後寫入 localStorage
+   ========================= */
 onMounted(async () => {
+  // ✅ 首次進入頁面時的「未登入導轉」：與 Router 守衛互補，避免硬刷新繞過
   try {
-    // 先讀登入資訊
     const raw = localStorage.getItem('currentUser')
-    if (!raw) {
-      alert('尚未登入，請先登入再申請')
-      router.push('/login')
-      return
-    }
-
+    if (!raw) { alert('尚未登入，請先登入再申請'); router.push({ name: 'login', query: { redirect: '/apply' } }); return }
     const currentUser = JSON.parse(raw)
-    if (!currentUser?.userId) {
-      alert('登入資訊不完整（缺少 userId），請重新登入')
-      router.push('/login')
-      return
-    }
-
-    // ⭐ 把 userId 塞回 form，之後 submitApplication 就會送對的人
+    if (!currentUser?.userId) { alert('登入資訊不完整（缺少 userId），請重新登入'); router.push({ name: 'login', query: { redirect: '/apply' } }); return }
     form.userId = currentUser.userId
+  } catch {
+    alert('尚未登入，請先登入再申請')
+    router.push({ name: 'login', query: { redirect: '/apply' } })
+    return
+  }
 
-    // 再初始化站點 & 家具資料（保持你現在的寫法）
+  // 初始化站點清單與家具品項清單
+  try {
+    // 串接 API：平行取得站點與家具清單
     const [resStations, resFurniture] = await Promise.all([
       publicLookup.fetchStations(),
       publicLookup.fetchFurnitureItems()
     ])
-
     stationOptions.value = resStations.data || []
     furnitureList.value = resFurniture.data || []
 
+    // 設定預設分頁（第一個類型）
     const types = Object.keys(
-      furnitureList.value.reduce((acc, f) => { acc[f.type] = true; return acc }, {})
+        furnitureList.value.reduce((acc, f) => { acc[f.type] = true; return acc }, {})
     )
     currentType.value = types[0] || ''
+
+    // 清單就緒後再嘗試載入草稿，避免還原時找不到 item
+    loadDraft()
   } catch (e) {
     console.error('初始化失敗', e)
     alert('初始化失敗，請重新整理或稍後再試')
   }
 })
+
+// 自動儲存：使用者停止輸入 400ms 後寫入草稿
+let draftTimer = null
+function scheduleSaveDraft() {
+  clearTimeout(draftTimer)
+  draftTimer = setTimeout(saveDraft, 400)
+}
+watch(form, scheduleSaveDraft, { deep: true })
+watch(stateByItemId, scheduleSaveDraft, { deep: true })
+watch(addedItems, scheduleSaveDraft, { deep: true })
+watch(currentType, scheduleSaveDraft)
+
+// 分頁關閉或重新整理前，保險存一次
+window.addEventListener('beforeunload', saveDraft)
 </script>
 
 <style scoped>
-/* === 頁面整體布局樣式 === */
-.apply-page-layout{background:#ffffff;font-family:"Noto Sans TC",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#1a1a1a;line-height:1.5}
-.apply-content{max-width:900px;width:100%;margin:0 auto;padding:20px 20px 80px}
-.page-title{text-align:center;font-size:32px;font-weight:700;color:#000;line-height:1.3;margin:80px 0 40px;letter-spacing:.1em}
+.sofa-qty-wrapper{ margin-left:auto; }
+/* === 基礎 === */
+*, *::before, *::after { box-sizing: border-box; }
 
-/* === 主要容器樣式 === */
-.apply-outer-box{background-color:#DCEDFF;border:1px solid #DCEDFF;border-radius:8px;padding:40px 64px 56px}
-.apply-block+.apply-block{margin-top:32px}
-
-/* === 區塊標題樣式 === */
-.apply-block-header{display:flex;align-items:center;flex-wrap:wrap;font-size:18px;font-weight:700;color:#000;margin-bottom:12px}
-.apply-block-icon{width:60px;height:60px;object-fit:contain;margin-right:8px}
-.apply-block-title{font-size:24px;font-weight:700;color:#0057B8}
-.important-text{color:#E67A00;font-weight:700}
-
-/* === 表單卡片樣式 === */
-.apply-card{background-color:#fff;border-radius:8px;padding:16px 20px 24px}
-
-/* === 表單控制項樣式 === */
-.form-row{display:flex;flex-direction:column;margin-bottom:16px;gap:8px}
-.form-row-inline{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:16px;gap:8px 12px}
-.form-label,.form-label-bold{font-size:18px;font-weight:700;color:#000;line-height:1.4}
-.form-label-bold{margin-bottom:8px;display:inline-block}
-.form-select,.date-input{border:1px solid #000;border-radius:2px;padding:6px 8px;font-size:18px;line-height:1.4;min-width:180px;background-color:#fff;color:#000}
-.furniture-select{min-width:120px;max-width:200px;text-align:center}
-
-/* === 地址顯示樣式 === */
-.address-placeholder-only{font-size:15px;line-height:1.4;color:#666;padding:6px 0}
-.address-display-only{font-size:15px;line-height:1.4;color:#000;padding:6px 0;font-weight:500}
-
-/* === 摘要確認區域樣式 === */
-.confirm-summary{margin-top:16px;margin-bottom:24px}
-/* === 摘要確認區域樣式 === */
-.confirm-summary{margin-top:16px;margin-bottom:24px}
-.summary-box{background-color:#FFF6E0;border:1px solid #FFC772;border-radius:4px;padding:16px;font-size:15px;line-height:1.5;color:#000}
-.summary-title{font-weight:700;color:#E67A00;margin-bottom:8px;font-size:16px}
-.summary-line{margin:0 0 8px 0;white-space:pre-line;color:#000}
-.summary-warning{margin:0;color:#E67A00;font-weight:700;font-size:14px}
-
-/* === 家具選擇區域樣式 === */
-.section-group{margin-bottom:24px}
-.furniture-type-section{margin-bottom:16px;display:flex;flex-direction:column;gap:8px}
-
-/* === 家具規格和數量控制樣式 === */
-.sofa-row{display:flex;flex-wrap:wrap;align-items:center;padding:12px 0;border-top:1px solid #ccc;min-height:50px}
-.sofa-row:first-of-type{border-top:1px solid #000}
-.sofa-info{flex:1 1 300px;font-size:18px;line-height:1.4;min-width:250px;word-wrap:break-word;display:flex;align-items:center}
-.sofa-name{font-weight:700;color:#000;white-space:normal}
-.sofa-name .sofa-size{font-size:18px;color:#000;font-weight:normal;white-space:normal}
-.sofa-qty-wrapper{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:160px;font-size:18px;font-weight:600}
-.qty-btn{border:1px solid #000;background-color:#fff;border-radius:2px;min-width:28px;height:28px;font-size:18px;line-height:1;cursor:pointer}
-.qty-value{min-width:24px;text-align:center;font-size:18px;font-weight:700}
-.qty-unit{font-size:18px;font-weight:700;color:#000}
-
-/* === 檔案上傳區域樣式 === */
-.upload-area{border-top:1px solid #ccc;padding-top:16px;margin-top:8px}
-.upload-hint-box{background-color:#E8F2FF;border:1px solid #DCEDFF;border-radius:4px;padding:12px 16px;margin-bottom:16px;font-size:14px;line-height:1.4}
-.upload-hint-strong{font-weight:700;color:#000}
-.upload-hint-desc{color:#000}
-.upload-field{font-size:14px;color:#000;line-height:1.5;margin-bottom:16px}
-.upload-note{margin-bottom:8px;font-weight:700;color:#000}
-.upload-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.file-input{max-width:220px;font-size:14px}
-
-/* === 按鈕樣式 === */
-.btn-choose-file{background-color:#0057B8;border:1px solid #0057B8;border-radius:6px;min-height:44px;padding:0 16px;color:#fff;font-size:16px;font-weight:500;line-height:1.2;cursor:pointer;transition:filter .2s}
-.btn-choose-file:hover{filter:brightness(1.08)}
-.preview-file-name{margin-top:8px;font-size:14px;color:#000}
-/* clickable preview link */
-.link-preview{color:#0066cc;text-decoration:underline;cursor:pointer}
-.link-preview:hover{color:#004080}
-.add-item-row{margin-top:16px;text-align:center}
-.btn-add-item{width:100%;max-width:1200px;background-color:#0057B8;border:1px solid #0057B8;border-radius:6px;min-height:50px;color:#fff;font-size:16px;font-weight:500;line-height:1.2;cursor:pointer;transition:filter .2s}
-.btn-add-item:hover{filter:brightness(1.08)}
-
-/* === 已添加項目列表樣式 === */
-.added-list-wrapper{border-top:1px solid #ccc;margin-top:24px;padding-top:16px}
-.added-list-header{font-size:15px;font-weight:700;color:#000;margin-bottom:8px}
-.added-list-box{background-color:#F8FBFF;border:1px solid #DCEDFF;border-radius:4px;padding:24px 16px;text-align:center}
-.empty-text{color:#888;font-size:15px}
-.added-list-ul{list-style:none;padding:0;margin:0;text-align:left}
-.added-item-row{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #ddd;padding:8px 0;font-size:15px;color:#000}
-.added-item-text{flex:1;padding-right:12px}
-
-/* === 刪除按鈕樣式 === */
-.added-remove-btn{background:transparent;border:1px solid #dc3545;border-radius:2px;font-size:14px;padding:4px 8px;cursor:pointer;line-height:1.2;color:#dc3545}
-.added-remove-btn:hover{background-color:#dc3545;color:#fff}
-.remove-file-btn{background:transparent;border:1px solid #dc3545;border-radius:2px;font-size:14px;padding:4px 8px;cursor:pointer;line-height:1.2;color:#dc3545;margin-left:8px}
-.remove-file-btn:hover{background-color:#dc3545;color:#fff}
-
-/* === 底部操作區域樣式 === */
-.bottom-action-row{margin-top:40px}
-.action-row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
-.primary-solid-btn{min-width:220px;background-color:#0057B8;color:#fff;border:1px solid #0057B8;border-radius:6px;font-size:16px;font-weight:500;line-height:50px;cursor:pointer;transition:filter .2s}
-.primary-outline-btn{min-width:240px;background-color:#fff;color:#0057B8;border:1px solid #0057B8;border-radius:6px;font-size:16px;font-weight:500;line-height:50px;cursor:pointer;transition:filter .2s}
-.primary-solid-btn:hover,.primary-outline-btn:hover{filter:brightness(1.08)}
-
-/* === 提交區域樣式 === */
-.submit-row{text-align:center;margin-top:32px}
-.btn-submit-main{width:100%;max-width:500px;background-color:#0057B8;border:1px solid #0057B8;border-radius:6px;min-height:50px;color:#fff;font-size:18px;font-weight:600;transition:filter .2s}
-.btn-submit-main:hover{filter:brightness(1.08)}
-
-/* === 響應式設計 - 平板 === */
-@media (max-width:768px){
-  .apply-content{padding:16px 16px 60px}
-  .page-title{font-size:28px;margin:40px 0 32px}
-  .btn-add-item,.btn-submit-main,.primary-solid-btn,.primary-outline-btn{min-width:160px;font-size:15px;line-height:44px;min-height:44px}
-  .action-row{gap:16px}
+.apply-page-layout{
+  background:#fff;
+  font-family:"Noto Sans TC",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  color:#1a1a1a; line-height:1.5;
+  width: 100%;
+  overflow-x: hidden;
+}
+.apply-content{
+  max-width:900px; width:100%;
+  margin:0 auto; padding:20px 20px 80px;
+  box-sizing: border-box;
 }
 
-/* === 響應式設計 - 手機 === */
-@media (max-width:480px){
-  .page-title{font-size:24px;margin:30px 0 24px}
-  .action-row{flex-direction:column;gap:12px}
-  .primary-solid-btn,.primary-outline-btn{min-width:100%;font-size:14px;line-height:44px}
-  .btn-submit-main{max-width:100%;font-size:16px}
+/* 在 1024px 解析度下調整容器寬度 */
+@media screen and (width: 1024px) {
+  .apply-content{
+    max-width: 95%;
+    padding: 20px 24px 80px;
+  }
+}
+.page-title{
+  text-align:center; font-size:32px; font-weight:700; color:#000;
+  line-height:1.3; margin:80px 0 40px; letter-spacing:.1em;
+}
+
+/* === 大框 === */
+.apply-outer-box{
+  background:#DCEDFF; border:1px solid #DCEDFF; border-radius:8px;
+  padding:32px 32px 32px 32px;
+}
+.apply-block + .apply-block{ margin-top:32px; }
+
+/* === 標頭 === */
+.apply-block-header{
+  display:flex; align-items:center; flex-wrap:wrap;
+  font-size:18px; font-weight:700; color:#000; margin-bottom:12px;
+}
+.apply-block-icon{ width:52px; height:52px; object-fit:contain; margin-right:8px; }
+.apply-block-title{ font-size:24px; font-weight:700; color:#0057B8; }
+.important-text{ color:#E67A00; font-weight:700; }
+
+/* === 卡片 === */
+.apply-card{ background:#fff; border-radius:8px; padding:16px 20px 24px; }
+
+/* === 表單 === */
+.form-row{ display:flex; flex-direction:column; margin-bottom:16px; gap:8px; }
+.form-row-inline{ display:flex; flex-wrap:wrap; align-items:center; margin-bottom:16px; gap:8px 12px; }
+.form-label,.form-label-bold{ font-size:18px; font-weight:700; color:#000; line-height:1.4; }
+.form-label-bold{ margin-bottom:8px; display:inline-block; }
+
+/* 可縮放寬度 */
+.form-select,.date-input{
+  border:1px solid #000; border-radius:2px; padding:6px 8px;
+  font-size:18px; line-height:1.4; background:#fff; color:#000;
+  min-width:0; width:min(100%, 360px); max-width: 100%;
+  box-sizing: border-box;
+}
+.furniture-select{
+  width:min(100%, 240px);
+  max-width: 100%;
+  text-align:center;
+  box-sizing: border-box;
+}
+
+/* === 地址 === */
+.address-placeholder-only,.address-display-only{ font-size:15px; line-height:1.4; padding:6px 0; color:#000; }
+.address-placeholder-only{ color:#666; font-weight:400; }
+.address-display-only{ font-weight:500; word-break:break-word; }
+
+/* === 摘要 === */
+.confirm-summary{ margin-top:16px; margin-bottom:24px; }
+.summary-box{
+  background:#FFF6E0; border:1px solid #FFC772; border-radius:4px;
+  padding:16px; font-size:15px; line-height:1.5; color:#000;
+}
+.summary-title{ font-weight:700; color:#E67A00; margin-bottom:8px; font-size:16px; }
+.summary-line{ margin:0 0 8px 0; white-space:pre-line; color:#000; }
+.summary-warning{ margin:0; color:#E67A00; font-weight:700; font-size:14px; }
+
+/* === 家具區 === */
+.section-group{ margin-bottom:24px; }
+.furniture-type-section{ margin-bottom:16px; display:flex; flex-direction:column; gap:8px; }
+.sofa-row{
+  display:flex; flex-wrap:wrap; align-items:center;
+  padding:12px 0; border-top:1px solid #ccc; min-height:50px;
+}
+.sofa-row:first-of-type{ border-top:1px solid #000; }
+.sofa-info{ flex:1 1 200px; min-width:0; font-size:18px; line-height:1.4; display:flex; align-items:center; overflow-wrap:anywhere; word-break: break-word; }
+.sofa-name{ font-weight:700; color:#000; white-space:normal; word-break: break-word; overflow-wrap: anywhere; }
+.sofa-name .sofa-size{ font-size:18px; color:#000; font-weight:400; white-space:normal; word-break: break-word; overflow-wrap: anywhere; }
+
+.sofa-qty-wrapper{ display:flex; align-items:center; gap:8px; flex:0 0 auto; min-width:0; flex-wrap: nowrap; }
+.qty-btn{ border:1px solid #000; background:#fff; border-radius:2px; min-width:28px; height:28px; font-size:18px; line-height:1; cursor:pointer; }
+.qty-value{ min-width:24px; text-align:center; font-size:18px; font-weight:700; }
+.qty-unit{ font-size:18px; font-weight:700; color:#000; }
+
+/* === 上傳 === */
+.upload-area{ border-top:1px solid #ccc; padding-top:16px; margin-top:8px; }
+.upload-hint-box{ background:#E8F2FF; border:1px solid #DCEDFF; border-radius:4px; padding:12px 16px; margin-bottom:16px; font-size:14px; line-height:1.4; }
+.upload-hint-strong{ font-weight:700; color:#000; }
+.upload-hint-desc{ color:#000; }
+.upload-field{ font-size:14px; color:#000; line-height:1.5; margin-bottom:16px; }
+.upload-note{ margin-bottom:8px; font-weight:700; color:#000; }
+.upload-row{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.file-input{ max-width:220px; font-size:14px; }
+
+.btn-choose-file{
+  background:#0057B8; border:1px solid #0057B8; border-radius:6px;
+  min-height:44px; padding:0 16px; color:#fff; font-size:16px; font-weight:500;
+  line-height:1.2; cursor:pointer; transition:filter .2s;
+}
+.btn-choose-file:hover{ filter:brightness(1.08); }
+
+.preview-file-name{ margin-top:8px; font-size:14px; color:#000; }
+.link-preview{ color:#0066cc; text-decoration:underline; cursor:pointer; }
+.link-preview:hover{ color:#004080; }
+
+.add-item-row{ margin-top:16px; text-align:center; }
+.btn-add-item{
+  width:100%; max-width:1200px; background:#0057B8; border:1px solid #0057B8;
+  border-radius:6px; min-height:50px; color:#fff; font-size:16px; font-weight:500;
+  line-height:1.2; cursor:pointer; transition:filter .2s;
+}
+.btn-add-item:hover{ filter:brightness(1.08); }
+
+/* === 已添加清單 === */
+.added-list-wrapper{ border-top:1px solid #ccc; margin-top:24px; padding-top:16px; }
+.added-list-header{ font-size:15px; font-weight:700; color:#000; margin-bottom:8px; }
+.added-list-box{ background:#F8FBFF; border:1px solid #DCEDFF; border-radius:4px; padding:24px 16px; text-align:center; }
+.empty-text{ color:#888; font-size:15px; }
+.added-list-ul{ list-style:none; padding:0; margin:0; text-align:left; }
+.added-item-row{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ddd; padding:8px 0; font-size:15px; color:#000; }
+.added-item-text{ flex:1; padding-right:12px; word-break:break-word; }
+
+/* === 刪除 === */
+.added-remove-btn,.remove-file-btn{
+  background:transparent; border:1px solid #dc3545; border-radius:2px;
+  font-size:14px; padding:4px 8px; cursor:pointer; line-height:1.2; color:#dc3545;
+}
+.added-remove-btn:hover,.remove-file-btn:hover{ background:#dc3545; color:#fff; }
+.remove-file-btn{ margin-left:8px; }
+
+/* === 底部動作 === */
+.bottom-action-row{ margin-top:40px; }
+.action-row{ display:flex; flex-wrap:wrap; gap:24px; justify-content:center; }
+.primary-solid-btn,.primary-outline-btn{
+  min-width:220px; border-radius:6px; font-size:16px; font-weight:500; line-height:50px;
+  cursor:pointer; transition:filter .2s;
+}
+.primary-solid-btn{ background:#0057B8; color:#fff; border:1px solid #0057B8; }
+.primary-outline-btn{ background:#fff; color:#0057B8; border:1px solid #0057B8; }
+.primary-solid-btn:hover,.primary-outline-btn:hover{ filter:brightness(1.08); }
+
+/* === 送出 === */
+.submit-row{ text-align:center; margin-top:32px; }
+.btn-submit-main{
+  width:100%; max-width:500px; background:#0057B8; border:1px solid #0057B8;
+  border-radius:6px; min-height:50px; color:#fff; font-size:18px; font-weight:600; transition:filter .2s;
+}
+.btn-submit-main:hover{ filter:brightness(1.08); }
+
+/* ----------------- 驗證樣式 ----------------- */
+.is-invalid {
+  border-color: #d32f2f !important;
+  box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.15);
+  background-color: #fff;
+}
+.group-invalid {
+  border: 1px solid #d32f2f !important;
+  border-radius: 6px;
+  padding: 12px;
+  background: rgba(211, 47, 47, 0.04);
+}
+.field-error {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #d32f2f;
+  line-height: 1.4;
 }
 </style>

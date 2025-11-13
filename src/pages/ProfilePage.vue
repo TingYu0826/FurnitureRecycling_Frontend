@@ -1,3 +1,5 @@
+幫我將程式碼給詳細的中文註釋，因為之後有同學要接手串API，我怕她看不懂我寫的
+ProfilePage.vue
 <template>
   <section class="profile-page">
     <!-- 頁面標題：顯示「基本資料」 -->
@@ -94,27 +96,32 @@
     </div>
     <!-- 回到頂部按鈕元件 -->
     <ScrollTopButton />
-    <!-- 浮動聊天機器人元件 -->
-    <FloatingChatbot />
   </section>
 </template>
 
 <script setup>
-// 匯入 Vue API 與路由、登入狀態
+// =========================
+// 【Vue 3 Composition API】響應式資料
+// =========================
 import { reactive, ref } from 'vue'
+// =========================
+// 【Vue Router】路由工具
+// =========================
 import { useRouter } from 'vue-router'
+// =========================
+// 【全域登入狀態】
+// =========================
 import { authState } from '../stores/loginState.js'
-// 回到頂部按鈕元件
+// =========================
+// 【共用元件】回到頂部按鈕
+// =========================
 import ScrollTopButton from "@/components/common/ScrollTopButton.vue";
-// 浮動聊天機器人元件
-import FloatingChatbot from "@/components/common/FloatingChatbot.vue";
 
-// 取得 router 實例
-const router = useRouter()
-
-// 是否正在編輯狀態
-const isEditing = ref(false)
-
+// =========================
+// 【響應式】頁面狀態與表單資料
+// =========================
+const router = useRouter() // 路由實例
+const isEditing = ref(false) // 是否為編輯模式
 // 編輯中的暫存資料，初始值來自登入狀態
 const edit = reactive({
   name: authState.userName || '',
@@ -123,7 +130,9 @@ const edit = reactive({
   address: authState.userAddress || '',
 })
 
-// 切換編輯/檢視模式，取消編輯時還原資料
+// =========================
+// 【方法】切換編輯/檢視模式，取消時還原資料
+// =========================
 function toggleEdit() {
   if (isEditing.value) {
     // 取消編輯，還原成登入狀態的值
@@ -138,7 +147,9 @@ function toggleEdit() {
   }
 }
 
-// 儲存：把表單內容寫回登入狀態
+// =========================
+// 【方法】儲存：把表單內容寫回登入狀態
+// =========================
 function saveProfile() {
   if (!isEditing.value) return
 
@@ -153,11 +164,16 @@ function saveProfile() {
   authState.userPhone = edit.phone
   authState.userAddress = edit.address
 
+  // TODO: 這裡可串接 API 更新會員資料
+  // 例如：await updateUserProfile(edit)
+
   alert('已更新會員資料')
   isEditing.value = false
 }
 
-// 刪除會員：清空狀態 + 視同登出 + 導回註冊頁
+// =========================
+// 【方法】刪除會員：清空狀態 + 視同登出 + 導回註冊頁
+// =========================
 function deleteAccount() {
   const ok = confirm('確認要刪除會員資料嗎？此動作將無法復原')
   if (!ok) return
@@ -167,6 +183,9 @@ function deleteAccount() {
   authState.userEmail = ''
   authState.userPhone = ''
   authState.userAddress = ''
+
+  // TODO: 這裡可串接 API 刪除會員資料
+  // 例如：await deleteUserProfile()
 
   alert('您的會員資料已刪除')
   router.push('/register')
@@ -183,7 +202,7 @@ function deleteAccount() {
 
   max-width: 900px;
   margin: 0 auto;
-  padding: 24px 20px 80px;
+  padding: 24px 20px 0px;
 }
 
 /* 頁面標題：基本資料 */
@@ -192,17 +211,17 @@ function deleteAccount() {
   font-size: 32px;
   font-weight: 700;
   color: #000;
-  margin: 24px 0 32px;
+  margin: 0px 0 32px;
 }
 
 /* 淺藍大框 */
 .outer-box {
   background-color: #DCEDFF;
   border-radius: 8px;
-  padding: 60px 40px;   /* ↑↓ 加厚，上下 60px，左右 40px */
+  padding: 40px 20px;   /* ↑↓ 加厚，上下 40px，左右 20px */
   border: 1px solid #DCEDFF;
   max-width: 720px;     /* 略縮寬，讓藍框不那麼大 */
-  margin: 40px auto;    /* 跟上方標題距離更舒服 */
+  margin: 30px auto;    /* 跟上方標題距離更舒服 */
 }
 
 
@@ -274,7 +293,7 @@ function deleteAccount() {
   filter: brightness(1.05);
 }
 
-/* 「刪除會員」按鈕：白底藍框? 你的圖是白底藍框 or 白底淺灰框?
+/* 「刪除會員」按鈕：白底藍框? 你的圖是白底藜框 or 白底淺灰框?
    圖裡看起來是白底、藍字、藍框 */
 .btn-delete {
   background: #fff;
@@ -322,7 +341,7 @@ function deleteAccount() {
 @media (max-width: 768px) {
   .page-title {
     font-size: 28px;
-    margin: 16px 0 24px;
+    margin: 0px 0 24px;
   }
 
   .outer-box {
@@ -360,7 +379,7 @@ function deleteAccount() {
 
 @media (max-width: 480px) {
   .profile-page {
-    padding: 16px 16px 60px;
+    padding: 0px 16px 60px;
   }
 
   .page-title {

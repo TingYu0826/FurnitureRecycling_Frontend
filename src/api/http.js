@@ -1,4 +1,9 @@
 // src/api/http.js
+// =========================
+// 全站 API 請求統一管理（axios 實例）
+// =========================
+// 本檔案建立 axios 實例 http，統一管理 API 請求、預設標頭、逾時、攔截器等
+// 其他 api 檔案皆匯入 http 來發送 API 請求
 import axios from 'axios'
 
 /**
@@ -15,7 +20,10 @@ const http = axios.create({
     timeout: 15000
 })
 
-// 開發時記錄每個出站請求的 payload（方便確認 camelCase vs snake_case）
+// =========================
+// 【開發用】請求攔截器：log 出站 payload
+// =========================
+// 每次發送 API 請求前，log method、url、payload，方便除錯
 http.interceptors.request.use(req => {
     try {
         const data = req.data || req.params || null
@@ -26,6 +34,10 @@ http.interceptors.request.use(req => {
     return req
 }, err => Promise.reject(err))
 
+// =========================
+// 【開發用】回應攔截器：log 回應狀態
+// =========================
+// 每次收到 API 回應時，log url 與狀態碼，方便除錯
 http.interceptors.response.use(res => {
     try {
         console.log('[API Response]', res.config?.url, res.status)
@@ -38,4 +50,7 @@ http.interceptors.response.use(res => {
     return Promise.reject(err)
 })
 
+// =========================
+// 導出 http 實例，供全站 API 使用
+// =========================
 export default http
