@@ -1,5 +1,3 @@
-幫我將程式碼給詳細的中文註釋，因為之後有同學要接手串API，我怕她看不懂我寫的
-ProfilePage.vue
 <template>
   <section class="profile-page">
     <!-- 頁面標題：顯示「基本資料」 -->
@@ -48,19 +46,6 @@ ProfilePage.vue
           />
         </div>
 
-        <!-- 地址欄位，v-model 綁定 edit.address，編輯模式可輸入 -->
-        <div class="form-row">
-          <label class="form-label" for="address">地址</label>
-          <input
-              id="address"
-              class="form-input"
-              type="text"
-              placeholder="請輸入地址"
-              v-model="edit.address"
-              :disabled="!isEditing"
-          />
-        </div>
-
         <!-- 上方兩顆按鈕：編輯資料 / 刪除會員 -->
         <div class="btn-row-top">
           <!-- 編輯資料：切換編輯/檢視模式 -->
@@ -77,6 +62,7 @@ ProfilePage.vue
               type="button"
               class="btn-delete"
               @click="deleteAccount"
+              :disabled="isDeleting"
           >
             刪除會員
           </button>
@@ -100,34 +86,88 @@ ProfilePage.vue
 </template>
 
 <script setup>
-// =========================
-// 【Vue 3 Composition API】響應式資料
-// =========================
-import { reactive, ref } from 'vue'
-// =========================
-// 【Vue Router】路由工具
-// =========================
+// =====================================
+// ProfilePage.vue - 使用者基本資料管理頁面
+// 功能：顯示並編輯會員姓名 / Email / 電話。地址欄位已移除。
+// 流程：
+// 1. 初始時從 authState 讀取目前登入使用者資料填入 edit。
+// 2. 按「編輯資料」進入編輯模式，可修改欄位。
+// 3. 按「儲存資料」呼叫後端更新 (PUT /api/app-users/{id})，成功後回寫 authState 與 localStorage。
+// 4. 按「刪除會員」清空本地登入狀態並導回 /register（此處僅前端模擬，不真正刪後端帳號）。
+// =====================================
+import { reactive, ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-// =========================
-// 【全域登入狀態】
-// =========================
 import { authState } from '../stores/loginState.js'
-// =========================
-// 【共用元件】回到頂部按鈕
-// =========================
-import ScrollTopButton from "@/components/common/ScrollTopButton.vue";
+import { updateAppUser, getAppUser, deleteAppUser } from '@/api/appUsers.js'
+import ScrollTopButton from '@/components/common/ScrollTopButton.vue'
 
 // =========================
 // 【響應式】頁面狀態與表單資料
 // =========================
 const router = useRouter() // 路由實例
 const isEditing = ref(false) // 是否為編輯模式
+const isDeleting = ref(false) // 刪除中狀態，用於 disable 按鈕
 // 編輯中的暫存資料，初始值來自登入狀態
 const edit = reactive({
   name: authState.userName || '',
   email: authState.userEmail || '',
   phone: authState.userPhone || '',
-  address: authState.userAddress || '',
+})
+
+// 抽出共用：以同一份 normalized user 載入並同步狀態
+async function fetchUser(userId){
+  if(!userId) return
+  try {
+    const user = await getAppUser(userId)
+    if (typeof authState.setCurrentUser === 'function') {
+      authState.setCurrentUser(user)
+    } else {
+      authState.userId = user.userId
+      authState.userName = user.fullName
+      authState.userEmail = user.email
+      authState.userPhone = user.phone
+      authState.isLoggedIn = true
+      try { sessionStorage.setItem('fr:session','1') } catch {}
+    }
+    edit.name = user.fullName || ''
+    edit.email = user.email || ''
+    edit.phone = user.phone || ''
+    try {
+      localStorage.setItem('fr:currentUser', JSON.stringify({
+        userId: user.userId,
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        isMember: !!user.isMember,
+      }))
+      localStorage.setItem('fr:isMember', (!!user.isMember).toString())
+    } catch {}
+  } catch (e) {
+    console.warn('[ProfilePage] fetchUser failed', e)
+  }
+}
+
+// 新版：掛載時以同一份 normalized user 載入（authState/本地備援）
+onMounted(async () => {
+  let userId = authState.userId
+  if (!userId) {
+    try {
+      const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+      if (raw) {
+        const u = JSON.parse(raw)
+        userId = u?.userId
+      }
+    } catch {}
+  }
+  if (!userId) return
+  await fetchUser(userId)
+})
+
+// 當 authState.userId 變動（例如剛登入）時自動抓取
+watch(() => authState.userId, (id) => {
+  if(id){
+    void fetchUser(id)
+  }
 })
 
 // =========================
@@ -139,7 +179,6 @@ function toggleEdit() {
     edit.name = authState.userName
     edit.email = authState.userEmail
     edit.phone = authState.userPhone
-    edit.address = authState.userAddress
     isEditing.value = false
   } else {
     // 進入編輯模式
@@ -148,47 +187,104 @@ function toggleEdit() {
 }
 
 // =========================
-// 【方法】儲存：把表單內容寫回登入狀態
+// 【方法】儲存：把表單內容寫回登入狀態（使用 appUsers.js helper）
 // =========================
-function saveProfile() {
+async function saveProfile() {
   if (!isEditing.value) return
-
   if (!edit.name.trim()) {
     alert('姓名不可為空')
     return
   }
+  // 取得 userId 的可靠來源
+  let userId = authState.userId || null
+  try {
+    if (!userId) {
+      const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+      if (raw) {
+        const u = JSON.parse(raw)
+        userId = u?.userId || u?.id || null
+      }
+    }
+  } catch {}
+  if (!userId) {
+    alert('尚未登入，無法更新資料')
+    return
+  }
 
-  // 回寫到全域狀態
-  authState.userName = edit.name
-  authState.userEmail = edit.email
-  authState.userPhone = edit.phone
-  authState.userAddress = edit.address
+  const payload = { fullName: edit.name, email: edit.email, phone: edit.phone }
 
-  // TODO: 這裡可串接 API 更新會員資料
-  // 例如：await updateUserProfile(edit)
-
-  alert('已更新會員資料')
-  isEditing.value = false
+  try {
+    const updated = await updateAppUser(userId, payload) // 已 normalize
+    if (typeof authState.setCurrentUser === 'function') {
+      authState.setCurrentUser(updated)
+    } else {
+      authState.userName = updated.fullName || ''
+      authState.userEmail = updated.email || ''
+      authState.userPhone = updated.phone || ''
+    }
+    // 回寫表單與本地
+    edit.name = updated.fullName || ''
+    edit.email = updated.email || ''
+    edit.phone = updated.phone || ''
+    try {
+      const stored = { userId: updated.userId, fullName: updated.fullName, email: updated.email, phone: updated.phone, isMember: !!updated.isMember }
+      localStorage.setItem('fr:currentUser', JSON.stringify(stored))
+      localStorage.setItem('currentUser', JSON.stringify(stored))
+      localStorage.setItem('fr:isMember', (!!updated.isMember).toString())
+    } catch {}
+    alert('已更新會員資料')
+    isEditing.value = false
+  } catch (err) {
+    console.error('updateAppUser failed', err)
+    alert('更新會員資料失敗，請稍後再試')
+  }
 }
 
 // =========================
-// 【方法】刪除會員：清空狀態 + 視同登出 + 導回註冊頁
+// 【方法】刪除會員：呼叫 helper 刪除，清本地狀態並導回首頁
 // =========================
-function deleteAccount() {
-  const ok = confirm('確認要刪除會員資料嗎？此動作將無法復原')
-  if (!ok) return
+async function deleteAccount() {
+  if (!confirm('確定要刪除會員資料嗎？')) return
 
-  authState.isLoggedIn = false
-  authState.userName = ''
-  authState.userEmail = ''
-  authState.userPhone = ''
-  authState.userAddress = ''
+  let userId = authState.userId || null
+  try {
+    if (!userId) {
+      const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+      if (raw) {
+        const u = JSON.parse(raw)
+        userId = u?.userId || u?.id || null
+      }
+    }
+  } catch {}
+  if (!userId) {
+    alert('找不到使用者識別，請先登入')
+    return
+  }
 
-  // TODO: 這裡可串接 API 刪除會員資料
-  // 例如：await deleteUserProfile()
-
-  alert('您的會員資料已刪除')
-  router.push('/register')
+  isDeleting.value = true
+  try {
+    await deleteAppUser(userId)
+    // 清除本地狀態
+    authState.userId = null
+    authState.userName = ''
+    authState.userEmail = ''
+    authState.userPhone = ''
+    authState.isLoggedIn = false
+    try {
+      localStorage.removeItem('userId')
+      localStorage.removeItem('fr:currentUser')
+      localStorage.removeItem('currentUser')
+      localStorage.removeItem('fr:isMember')
+      sessionStorage.removeItem('fr:session')
+    } catch {}
+    alert('會員已刪除')
+    try { await router.push({ name: 'register' }) } catch { window.location.href = '/register' }
+  } catch (e) {
+    console.error('deleteAppUser failed', e)
+    alert('刪除失敗，請稍後再試')
+  } finally {
+    isDeleting.value = false
+  }
 }
 </script>
 
@@ -357,7 +453,7 @@ function deleteAccount() {
   .btn-row-top {
     flex-direction: column; /* 垂直排列 */
     align-items: stretch;
-    gap: 16px; /* 垂直排列時用較小間距 */
+    gap: 16px /* 垂直排列時用較小間距 */;
     justify-content: center;
   }
 

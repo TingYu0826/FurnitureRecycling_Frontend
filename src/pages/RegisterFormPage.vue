@@ -12,12 +12,7 @@
             <button class="policy-close" @click="closePolicy" aria-label="關閉">✕</button>
           </div>
           <!-- 可捲動內文（條款內容） -->
-          <div
-              class="policy-body scrollable-text"
-              ref="policyScrollEl"
-              @scroll="onPolicyScroll"
-          >
-            <!-- 條款內容 -->
+          <div class="policy-body scrollable-text" ref="policyScrollEl" @scroll="onPolicyScroll">
             <p>版次：1.0　發布日期：2025 年 10 月 25 日</p>
             <p><strong>壹、目的</strong><br>
               本系統為協助市民進行大型家具清運申請服務，保障使用者個資安全與隱私權，特訂定本政策。
@@ -42,18 +37,14 @@
             <p><strong>聯絡方式</strong><br>
               recycle@gmail.com
             </p>
-            <!-- 讓內容足夠長，避免一進來就到底 -->
             <p style="margin-top: 24px;">
-              為確保您確實閱讀，上述文字需捲動至底並等待讀秒完成，方可按下同意。
+              請閱讀至內容底部，或等待讀秒完成後，即可按下「同意」。
             </p>
           </div>
           <!-- 狀態列：顯示讀秒與是否捲到底 -->
           <div class="policy-hint">
-            <span v-if="secondsLeft > 0">請等待 {{ secondsLeft }} 秒</span>
-            <span v-else>讀秒完成</span>
-            <span> · </span>
             <span :class="scrolledToBottom ? 'ok' : 'warn'">
-              {{ scrolledToBottom ? '已捲到底' : '尚未捲到底' }}
+              {{ scrolledToBottom ? '已捲到底（可同意）' : '尚未捲到底' }}
             </span>
           </div>
           <!-- 彈窗底部按鈕 -->
@@ -73,58 +64,32 @@
       <!-- ===== 主標題 ===== -->
       <h1 class="page-title">勾選會員註冊授權條款</h1>
       <!-- ===== 表單 ===== -->
-      <form class="form-block" @submit.prevent="handleSubmit">
+      <form class="form-block" @submit.prevent="submitRegister">
         <!-- 姓名欄位 -->
         <div class="form-row">
           <label class="form-label" for="name">姓名</label>
-          <input
-              id="name"
-              v-model="form.name"
-              type="text"
-              class="form-input"
-              placeholder="請輸入姓名"
-          />
+          <input id="name" v-model="name" type="text" class="form-input" placeholder="請輸入姓名" />
         </div>
         <!-- 電子郵件欄位 -->
         <div class="form-row">
           <label class="form-label" for="email">電子郵件</label>
-          <input
-              id="email"
-              v-model="form.email"
-              type="email"
-              class="form-input"
-              placeholder="請輸入信箱"
-          />
+          <input id="email" v-model="email" type="email" class="form-input" placeholder="請輸入信箱" />
         </div>
         <!-- 連絡電話欄位 -->
         <div class="form-row">
           <label class="form-label" for="phone">連絡電話</label>
-          <input
-              id="phone"
-              v-model="form.phone"
-              type="tel"
-              class="form-input"
-              placeholder="請輸入電話"
-          />
+          <input id="phone" v-model="phone" type="tel" class="form-input" placeholder="請輸入電話" />
         </div>
+
         <!-- 條款確認區（禁止手動勾選，必須透過彈窗） -->
         <div class="agreement-wrap">
           <div class="check-row">
-            <input
-                id="agree"
-                type="checkbox"
-                class="agree-checkbox"
-                :checked="form.agree"
-                @change="onAgreeChange"
-            />
+            <input id="agree" type="checkbox" class="agree-checkbox" :checked="agree" @change="onAgreeChange" />
             <label class="agree-label" for="agree">
               本人已確認並同意：
-              <span class="policy-link" @click="openPolicy">
-                《家具回收通隱私權保護政策》
-              </span>
+              <span class="policy-link" @click="openPolicy">《家具回收通隱私權保護政策》</span>
             </label>
           </div>
-          <!-- 條款細則列表 -->
           <ol class="agreement-list">
             <li>
               本人同意將上述個人資料提供給平台服務(含平台會員系統相關服務)，
@@ -135,13 +100,11 @@
             </li>
           </ol>
         </div>
-        <!-- 底部兩顆按鈕 -->
+
+        <!-- 底部按鈕（僅保留加入會員） -->
         <div class="action-row">
-          <button type="button" class="primary-solid-btn" @click="joinMember">
-            加入會員
-          </button>
-          <button type="button" class="primary-outline-btn" @click="nextStep">
-            下一步
+          <button type="submit" class="primary-solid-btn" :disabled="saving">
+            {{ saving ? '送出中…' : '加入會員' }}
           </button>
         </div>
       </form>
@@ -152,176 +115,98 @@
 </template>
 
 <script setup>
-// =========================
-// 【Vue 3 Composition API】響應式資料/狀態
-// =========================
-import { reactive, ref, computed, onBeforeUnmount, nextTick } from 'vue'
-// =========================
-// 【Vue Router】路由工具
-// =========================
-import { useRouter } from 'vue-router'
-// =========================
-// 【全域登入狀態】
-// =========================
-import { authState } from '../stores/loginState.js'
-// =========================
-// 【API 匯入】會員註冊
-// =========================
-import { register } from '@/api/users.js'
-// =========================
-// 【共用元件】流程條、回頂按鈕
-// =========================
-import ProcessSteps from '../components/common/ProcessSteps.vue'
-import ScrollTopButton from '../components/common/ScrollTopButton.vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { authState } from '@/stores/loginState.js'
+import ProcessSteps from '@/components/common/ProcessSteps.vue'
+import ScrollTopButton from '@/components/common/ScrollTopButton.vue'
+import http from '@/api/http'
 
-// =========================
-// 【響應式】表單資料
-// =========================
 const router = useRouter()
-const form = reactive({
-  name: '',
-  email: '',
-  phone: '',
-  agree: false // 只能由 confirmPolicy() 設為 true
-})
+const route = useRoute()
 
-// =========================
-// 【響應式】隱私權條款彈窗流程狀態
-// =========================
+// 三個欄位（可編輯）
+const name = ref('')
+const email = ref('')
+const phone = ref('')
+const saving = ref(false)
+
+// 從路由 query 取得 userId
+const userId = computed(() => route.query.userId)
+
+// 同意條款狀態
+const agree = ref(false)
 const showPolicy = ref(false)
 const policyScrollEl = ref(null)
 const scrolledToBottom = ref(false)
-const secondsLeft = ref(0)
-let timerId = null
-const READ_SECONDS = 8 // 需等待的讀秒秒數
+const canAgree = computed(() => scrolledToBottom.value)
 
-// =========================
-// 【計算屬性】可否按下「同意」
-// =========================
-const canAgree = computed(() => scrolledToBottom.value && secondsLeft.value === 0)
-
-// =========================
-// 【方法】開啟條款彈窗並重置檢核
-// =========================
-async function openPolicy () {
+function onPolicyScroll(e) {
+  const el = e.target
+  scrolledToBottom.value = el.scrollTop + el.clientHeight >= el.scrollHeight - 8
+}
+function openPolicy() {
   showPolicy.value = true
   scrolledToBottom.value = false
-  secondsLeft.value = READ_SECONDS
-  startCountdown()
-  await nextTick()
-  // 滾到頂
-  if (policyScrollEl.value) {
-    policyScrollEl.value.scrollTop = 0
-  }
+  // 重置捲動到頂
+  requestAnimationFrame(() => { if (policyScrollEl.value) policyScrollEl.value.scrollTop = 0 })
 }
-// =========================
-// 【方法】關閉條款彈窗
-// =========================
-function closePolicy () {
-  showPolicy.value = false
-  stopCountdown()
+function closePolicy() { showPolicy.value = false }
+function confirmPolicy() { if (!canAgree.value) return; agree.value = true; closePolicy() }
+function onAgreeChange(evt) {
+  if (evt.target.checked && !agree.value) { evt.target.checked = false; openPolicy(); return }
+  if (!evt.target.checked && agree.value) { agree.value = false }
 }
-// =========================
-// 【方法】條款讀秒控制
-// =========================
-function startCountdown () {
-  stopCountdown()
-  timerId = setInterval(() => {
-    if (secondsLeft.value > 0) secondsLeft.value--
-    if (secondsLeft.value === 0) stopCountdown()
-  }, 1000)
-}
-function stopCountdown () {
-  if (timerId) {
-    clearInterval(timerId)
-    timerId = null
-  }
-}
-onBeforeUnmount(() => stopCountdown())
-// =========================
-// 【方法】偵測條款是否捲到底
-// =========================
-function onPolicyScroll (e) {
-  const el = e.target
-  const threshold = 8 // 容錯
-  scrolledToBottom.value = el.scrollTop + el.clientHeight >= el.scrollHeight - threshold
-}
-// =========================
-// 【方法】彈窗點「同意」：同時通過讀秒與捲底才生效
-// =========================
-function confirmPolicy () {
-  if (!canAgree.value) {
-    alert('請先閱讀至底並完成讀秒')
-    return
-  }
-  form.agree = true
-  showPolicy.value = false
-}
-// =========================
-// 【方法】攔截使用者直接勾 checkbox 的行為
-// =========================
-function onAgreeChange (evt) {
-  // 若使用者嘗試「勾選」，強制改回未勾選並打開彈窗
-  if (evt.target.checked && !form.agree) {
-    evt.target.checked = false
-    openPolicy()
-    return
-  }
-  // 允許取消勾選
-  if (!evt.target.checked && form.agree) {
-    form.agree = false
-  }
-}
-// =========================
-// 【方法】加入會員按鈕邏輯（API 串接）
-// =========================
-async function joinMember () {
-  if (!form.name.trim()) { alert('請輸入姓名'); return }
-  if (!form.email.trim()) { alert('請輸入電子郵件'); return }
-  if (!form.phone.trim()) { alert('請輸入連絡電話'); return }
-  if (!form.agree) { alert('請先閱讀並同意隱私權保護政策'); return }
 
-  try {
-    const payload = { name: form.name, email: form.email, phone: form.phone }
-    // 【API 串接】呼叫 register 進行會員註冊
-    const res = await register(payload)
-    const data = res?.data || {}
-    if (data.userId) {
-      authState.setCurrentUser({ userId: data.userId, fullName: data.fullName || data.name, email: data.email, phone: data.phone })
-      alert('成功加入會員！')
-      router.push('/apply')
-      return
-    }
-    // 本地開發模式下的模擬流程
-    if (import.meta.env && import.meta.env.DEV) {
-      const mock = { userId: '11111111-2222-3333-4444-555555555555', fullName: form.name, email: form.email, phone: form.phone }
-      try { localStorage.setItem('currentUser', JSON.stringify(mock)) } catch {}
-      authState.setCurrentUser(mock)
-      alert('成功加入會員！（本地模擬）')
-      router.push('/apply')
-      return
-    }
-    alert('註冊完成，但伺服器未回傳 userId，請稍後重新登入或聯絡系統管理員')
-  } catch (e) {
-    console.error('register failed', e)
-    alert('註冊失敗，請稍後再試')
-  }
-}
-// =========================
-// 【方法】下一步邏輯
-// =========================
-function nextStep () {
-  if (!authState.isLoggedIn) {
-    alert('請先加入會員才能進行下一步')
+onBeforeUnmount(() => {})
+
+// 掛載時：確認 userId 存在，否則返回首頁；可選：GET 預填
+onMounted(async () => {
+  if (!userId.value) {
+    alert('註冊資訊遺失，請重新登入')
+    router.replace('/')
     return
   }
-  router.push('/apply')
-}
-// =========================
-// 【方法】表單送出邏輯（僅呼叫加入會員）
-// =========================
-function handleSubmit () {
-  joinMember()
+  // 可選：從後端抓現有資料預填（若表單目前為空）
+  try {
+    const { data } = await http.get(`/api/app-users/${encodeURIComponent(userId.value)}`, { withCredentials: true })
+    if (data) {
+      if (!name.value)  name.value  = data.fullName || data.name || ''
+      if (!email.value) email.value = data.email || ''
+      if (!phone.value) phone.value = data.phone || ''
+    }
+  } catch (e) {
+    // 預填失敗不阻斷流程
+    console.warn('prefill user failed', e)
+  }
+})
+
+// 新的註冊送出：按下才呼叫 POST /api/app-users/line-register
+async function submitRegister() {
+  if (!userId.value) return
+  if (!name.value.trim()) { alert('姓名不可為空'); return }
+  if (!phone.value.trim()) { alert('電話不可為空'); return }
+  if (!agree.value) { alert('請先閱讀並同意隱私權保護政策'); openPolicy(); return }
+
+  const payload = {
+    fullName: name.value.trim(),
+    email: (email.value || '').trim(),
+    phone: phone.value.trim(),
+  }
+
+  saving.value = true
+  try {
+    await http.put(`/api/app-users/${encodeURIComponent(userId.value)}`, payload, { withCredentials: true })
+    // 更新 authState + localStorage，改用 setCurrentUser 統一姓名優先順序
+    try { authState.setCurrentUser({ userId: userId.value, fullName: payload.fullName, email: payload.email, phone: payload.phone, isMember: true }) } catch { /* noop */ }
+    alert('加入會員成功！')
+    router.replace({ path: '/apply', query: { userId: userId.value } })
+  } catch (e) {
+    console.error(e)
+    alert('加入會員失敗，請稍後再試')
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 

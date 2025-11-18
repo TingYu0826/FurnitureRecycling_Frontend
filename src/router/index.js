@@ -2,6 +2,7 @@
 // Vue Router 設定檔
 import { createRouter, createWebHistory } from 'vue-router'
 import { authState } from '@/stores/loginState.js'
+import { getAppUser } from '@/api/appUsers.js'
 
 // 匯入各個頁面元件
 import HomePage from '@/pages/HomePage.vue'            // 首頁
@@ -27,6 +28,7 @@ const routes = [
     // 公開頁
     { path: '/login', name: 'login', component: LoginStartPage },
     { path: '/register', name: 'register', component: RegisterFormPage },
+    // 移除 /line-callback 路由
 ]
 
 // =========================
@@ -42,28 +44,69 @@ const router = createRouter({
 // 【全域導航守衛】
 // =========================
 // 進入每個路由前都會執行，判斷是否需要登入
-router.beforeEach((to, from, next) => {
-    // 先從全域狀態判斷是否已登入
-    const loggedByStore = !!authState.isLoggedIn
-    // 後備：若 store 還沒初始化，改查 localStorage
-    let loggedByLocal = false
-    try {
-        const raw = localStorage.getItem('currentUser')
-        const u = raw ? JSON.parse(raw) : null
-        loggedByLocal = !!u?.userId
-    } catch {
-        loggedByLocal = false
-    }
-    // 綜合判斷是否已登入
-    const isAuthed = loggedByStore || loggedByLocal
+router.beforeEach(async (to, from, next) => {
+    const requiresAuth = to.matched.some(r => r.meta && r.meta.requiresAuth)
 
-    // 若目標頁面需要登入但未登入，導向登入頁，並帶上 redirect 參數
-    if (to.meta.requiresAuth && !isAuthed) {
-        alert('請先登入會員再使用此功能')
-        next({ name: 'login', query: { redirect: to.fullPath } })
-    } else {
-        next()
+    // 公開頁面直接通過
+    if (!requiresAuth) return next()
+
+    // ① 已經有登入狀態 → 直接放行
+    try {
+        if (authState.isLoggedIn || sessionStorage.getItem('fr:session') === '1') {
+            return next()
+        }
+    } catch { /* noop */ }
+
+    // ② 嘗試從 localStorage 回復登入（避免重新整理掉狀態）
+    try {
+        const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+        if (raw) {
+            const u = JSON.parse(raw)
+            if (u && u.userId) {
+                if (typeof authState.setCurrentUser === 'function') {
+                    authState.setCurrentUser(u)
+                } else {
+                    authState.userId = u.userId
+                    authState.userName = u.fullName || u.name || u.displayName || u.userName || ''
+                    authState.userEmail = u.email || ''
+                    authState.userPhone = u.phone || ''
+                }
+                authState.isLoggedIn = true
+                try { sessionStorage.setItem('fr:session', '1') } catch {}
+                return next()
+            }
+        }
+    } catch (e) {
+        console.warn('[router] restore from localStorage failed', e)
     }
+
+    // ③ 如果是從 LINE callback 或導轉帶著 ?userId=... 回來 → 視為有效登入
+    const queryUserId = to.query && to.query.userId
+    if (queryUserId) {
+        try {
+            let u
+            try { u = await getAppUser(queryUserId) } catch { u = { userId: queryUserId, fullName: '' } }
+            if (typeof authState.setCurrentUser === 'function') {
+                authState.setCurrentUser(u)
+            } else {
+                authState.userId = u.userId
+                authState.userName = u.fullName || ''
+                authState.userEmail = u.email || ''
+                authState.userPhone = u.phone || ''
+                authState.isLoggedIn = true
+                try { sessionStorage.setItem('fr:session', '1') } catch {}
+            }
+            try {
+                localStorage.setItem('fr:currentUser', JSON.stringify({ userId: u.userId, fullName: u.fullName || '', email: u.email || '', phone: u.phone || '', isMember: !!u.isMember }))
+                localStorage.setItem('fr:isMember', (!!u.isMember).toString())
+            } catch {}
+        } catch {}
+        return next({ path: '/apply', replace: true })
+    }
+
+    // ④ 真的就是沒登入 → 擋掉
+    alert('請先登入會員再使用此功能')
+    return next({ name: 'login', query: { redirect: to.fullPath } })
 })
 
 // =========================

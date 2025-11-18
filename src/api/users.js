@@ -5,6 +5,7 @@
 // 本檔案所有函式皆透過 http.js 封裝 axios 發送 API 請求
 // 用於前端與後端溝通會員資料（註冊、登入、App 用戶登入）
 import http from './http'
+import { getLineLoginUrl as _getLineLoginUrl } from './appUsers'
 
 /**
  * 註冊新會員
@@ -38,4 +39,9 @@ export function login(payload) {
 export async function simpleLogin(payload) {
   const res = await http.post('/api/app-users/simple-login', payload)
   return res.data
+}
+
+// 轉發 appUsers 的 getLineLoginUrl，方便其他檔案繼續從 '@/api/users' 匯入
+export function getLineLoginUrl() {
+  return _getLineLoginUrl()
 }

@@ -24,11 +24,16 @@
             class="profile-link"
             :class="{ active: $route.path === '/profile' }"
         >
-          您好，{{ authState.userName || '使用者' }}
+          <span v-if="isMember">
+            您好，{{ displayName }}
+          </span>
+          <span v-else>
+            登入 ｜ 註冊
+          </span>
           <div class="indicator" v-if="$route.path === '/profile'"></div>
         </RouterLink>
 
-        <button class="menu-pill" @click="logout">登出</button>
+        <button class="menu-pill" v-if="isMember" @click="logout">登出</button>
       </nav>
 
       <!-- 手機版選單按鈕 -->
@@ -74,9 +79,18 @@
           <div class="mobile-indicator" v-if="$route.path === '/profile'"></div>
         </RouterLink>
 
-        <div class="mobile-hello">您好，{{ authState.userName || '使用者' }}</div>
+        <div class="mobile-hello">
+          <template v-if="isMember">
+            您好，{{ displayName }}
+          </template>
+           <template v-else>
+             <RouterLink to="/login" class="menu-link">登入</RouterLink>
+             <span style="color:#999">｜</span>
+             <RouterLink to="/register" class="menu-link">註冊</RouterLink>
+           </template>
+        </div>
 
-        <button class="mobile-logout-btn" @click="handleMobileLogout">登出</button>
+        <button class="mobile-logout-btn" v-if="isMember" @click="handleMobileLogout">登出</button>
       </nav>
     </transition>
   </header>
@@ -86,7 +100,7 @@
 // =========================
 // 【Vue 3 Composition API】響應式資料
 // =========================
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 // =========================
 // 【Vue Router】RouterLink 元件與路由工具
 // =========================
@@ -95,6 +109,38 @@ import { RouterLink, useRouter } from 'vue-router'
 // 【全域登入狀態】
 // =========================
 import { authState } from '../../stores/loginState.js'
+
+// 本地快取的使用者資料（優先用 fr:currentUser；備援 currentUser/user）
+const user = ref(null)
+function readUser() {
+  try {
+    const rawFR = localStorage.getItem('fr:currentUser')
+    const rawCurrent = localStorage.getItem('currentUser')
+    const rawUser = localStorage.getItem('user')
+    const raw = rawFR || rawCurrent || rawUser
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+function refresh() { user.value = readUser() }
+
+// 更新：displayName 優先順序擴充，涵蓋 fullName/name/displayName/userName
+const displayName = computed(() => {
+  const u = (authState && authState.currentUser) || authState || {}
+  return (
+    authState.userName ||
+    u.fullName ||
+    u.name ||
+    u.displayName ||
+    u.userName ||
+    '會員'
+  )
+})
+
+const isMember = computed(() => {
+  try { if (authState.isLoggedIn) return true } catch {}
+  try { if (localStorage.getItem('fr:isMember') === '1') return true } catch {}
+  return !!(user.value && (user.value.isMember || user.value.userId))
+})
 
 // =========================
 // 【響應式資料】手機選單展開狀態
@@ -113,13 +159,10 @@ function closeMobileMenu() { showMobileMenu.value = false }
 // 【JS 方法】登出（桌機/手機共用）
 // =========================
 function baseLogout() {
-  authState.isLoggedIn = false
-  authState.userName = ''
-  authState.userEmail = ''
-  authState.userPhone = ''
-  authState.userAddress = ''
+  // 統一透過 store 的登出方法，會清空狀態並移除 localStorage 的 fr:currentUser 與 currentUser
+  try { authState.logout() } catch {}
   alert('您已登出')
-  router.push('/register')
+  router.push('/')
 }
 // =========================
 // 【JS 方法】桌機登出
@@ -129,6 +172,12 @@ function logout() { baseLogout() }
 // 【JS 方法】手機登出（含關閉選單）
 // =========================
 function handleMobileLogout() { baseLogout(); closeMobileMenu() }
+
+onMounted(() => {
+  refresh()
+  window.addEventListener('storage', refresh)
+})
+onBeforeUnmount(() => window.removeEventListener('storage', refresh))
 </script>
 
 <style scoped>
