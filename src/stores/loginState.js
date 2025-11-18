@@ -19,18 +19,33 @@ export const authState = reactive({
 
     // 設定目前使用者並儲存到 localStorage
     setCurrentUser(user) {
-        this.isLoggedIn = true
-        this.userName = user.fullName || user.name || ''
-        this.userEmail = user.email || ''
+        const hasUserId = !!(user && (user.userId || user.id))
+        const memberFlag = hasUserId || !!(user && (user.isMember === true))
+        this.isLoggedIn = hasUserId
+        try { if (hasUserId) sessionStorage.setItem('fr:session', '1') } catch (e) { /* noop */ }
+        // 姓名優先順序：fullName > full_name > name > displayName > lineDisplayName > line_display_name > userName
+        const nameVal = user.fullName || user.full_name || user.name || user.displayName || user.lineDisplayName || user.line_display_name || user.userName || ''
+        this.userName = nameVal
+        this.userEmail = user.email || user.lineEmail || ''
         this.userPhone = user.phone || ''
         this.userId = user.userId || user.id || ''
         try {
-            localStorage.setItem('currentUser', JSON.stringify({
+            const payload = {
                 userId: this.userId,
                 userName: this.userName,
                 userEmail: this.userEmail,
-                userPhone: this.userPhone
+                userPhone: this.userPhone,
+                isMember: memberFlag
+            }
+            localStorage.setItem('currentUser', JSON.stringify(payload))
+            localStorage.setItem('fr:currentUser', JSON.stringify({
+                userId: this.userId,
+                fullName: this.userName,
+                email: this.userEmail,
+                phone: this.userPhone,
+                isMember: memberFlag
             }))
+            try { localStorage.setItem('fr:isMember', memberFlag ? '1' : '0') } catch (e) { /* noop */ }
         } catch (e) {
             console.warn('persist user failed', e)
         }
@@ -39,14 +54,15 @@ export const authState = reactive({
     // 載入 localStorage 的使用者（啟動時呼叫）
     loadFromStorage() {
         try {
-            const raw = localStorage.getItem('currentUser')
+            const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
             if (raw) {
                 const u = JSON.parse(raw)
-                this.isLoggedIn = !!u.userId
+                const sessionLogged = (() => { try { return sessionStorage.getItem('fr:session') === '1' } catch { return false } })()
+                this.isLoggedIn = sessionLogged
                 this.userId = u.userId || ''
-                this.userName = u.userName || ''
-                this.userEmail = u.userEmail || ''
-                this.userPhone = u.userPhone || ''
+                this.userName = u.userName || u.fullName || u.full_name || u.name || u.displayName || u.lineDisplayName || u.line_display_name || ''
+                this.userEmail = u.userEmail || u.email || u.lineEmail || ''
+                this.userPhone = u.userPhone || u.phone || ''
             }
         } catch (e) {
             console.warn('load user failed', e)
@@ -60,7 +76,21 @@ export const authState = reactive({
         this.userEmail = '' // 清空信箱
         this.userPhone = '' // 清空手機
         this.userId = '' // 清空使用者 ID
-        try { localStorage.removeItem('currentUser') } catch (e) { /* noop */ }
+        try {
+            localStorage.removeItem('currentUser')
+            localStorage.removeItem('fr:currentUser')
+            localStorage.removeItem('fr:isMember')
+            sessionStorage.removeItem('fr:session')
+            // 清除 sessionStorage 中的草稿（以 caseDraft: 開頭）
+            try {
+                const keysToRemove = []
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i)
+                    if (typeof key === 'string' && key.startsWith('caseDraft:')) keysToRemove.push(key)
+                }
+                keysToRemove.forEach(k => sessionStorage.removeItem(k))
+            } catch (se) { /* noop */ }
+        } catch (e) { /* noop */ }
 
     },
 })

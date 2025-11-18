@@ -11,52 +11,11 @@
       <div class="quick-login-wrap">
         <section class="quick-login-block">
           <div class="quick-label">快速登入</div>
-          <button class="line-login-btn" type="button" @click="goLineLogin">
+          <button class="line-login-btn" type="button" @click="handleLineLogin">
             <span class="line-btn-text">使用LINE帳號登入／註冊</span>
           </button>
         </section>
       </div>
-
-      <!-- 表單登入區塊（手動輸入資料登入/註冊） -->
-      <section class="quick-login-block">
-        <div class="quick-label">
-          若 LINE 未串接，請使用下方方式登入（或填入現有 user_id）
-        </div>
-
-        <!-- 登入/註冊表單，響應式資料綁定 -->
-        <form class="login-form" @submit.prevent="handleLogin">
-          <div class="form-row-inline">
-            <label class="form-label">姓名（建議填寫）</label>
-            <input class="form-select" v-model="form.fullName" />
-          </div>
-
-          <div class="form-row-inline">
-            <label class="form-label">Email</label>
-            <input class="form-select" v-model="form.email" type="email" />
-          </div>
-
-          <div class="form-row-inline">
-            <label class="form-label">電話（建議填寫）</label>
-            <input class="form-select" v-model="form.phone" type="tel" />
-          </div>
-
-          <div style="margin-top:16px">
-            <button class="btn-choose-file" type="submit">
-              使用現有帳號登入 / 註冊（查詢並回傳 userId）
-            </button>
-          </div>
-        </form>
-
-        <!-- 測試 userId 直接登入區塊（僅供測試用） -->
-        <div class="user-id-login">
-          <div class="test-title">測試：直接使用現有 user_id（若你已知 DB 裡的 user_id）</div>
-          <div class="test-inline">
-            <input class="form-select" v-model="testUserId" placeholder="請貼上 user_id (UUID)" />
-            <button class="primary-outline-btn" @click="useUserIdLogin">使用 user_id 登入</button>
-          </div>
-          <div class="test-note">（測試用：正式環境請用 LINE 或註冊流程）</div>
-        </div>
-      </section>
 
       <!-- 操作按鈕區塊 -->
       <div class="action-row">
@@ -72,10 +31,6 @@
 
 <script setup>
 // =========================
-// 【Vue 3 Composition API】響應式資料
-// =========================
-import { reactive, ref } from 'vue'
-// =========================
 // 【Vue Router】路由工具
 // =========================
 import { useRouter } from 'vue-router'
@@ -84,48 +39,34 @@ import { useRouter } from 'vue-router'
 // =========================
 import ProcessSteps from '../components/common/ProcessSteps.vue'
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
-// =========================
-// 【API 匯入】登入/註冊
-// =========================
-import { simpleLogin } from '@/api/appUsers.js'
-import { authState } from '../stores/loginState.js'
+import { authState } from '@/stores/loginState.js'
 
-// =========================
-// 【響應式】表單資料、測試 userId
-// =========================
 const router = useRouter()
-const form = reactive({ fullName: '', email: '', phone: '' }) // 表單資料
-const testUserId = ref('') // 測試用 userId
 
-// =========================
-// 【方法/事件處理】表單登入/註冊
-// =========================
-async function handleLogin() {
-  try {
-    // 【API 串接】呼叫 simpleLogin 進行登入/註冊
-    const user = await simpleLogin(form)
-    localStorage.setItem('currentUser', JSON.stringify(user))
-    authState.setCurrentUser(user)
+function getSavedUser() {
+  try { return JSON.parse(localStorage.getItem('fr:currentUser') || 'null') } catch { return null }
+}
+
+async function goLineLogin() {
+  const user = getSavedUser()
+  if (user?.userId) {
+    // 使用者已註冊並登入，直接前往申請頁
+    try { authState.setCurrentUser(user) } catch (e) { /* noop */ }
     router.push('/apply')
-  } catch (err) {
-    console.error('simpleLogin 失敗', err)
-    alert('登入 / 註冊失敗，請稍後再試（或使用現有 user_id）')
+    return
   }
+  // 正確：使用 VITE_API_BASE，並加上 /api 前綴
+  const base = import.meta.env.VITE_API_BASE
+  if (!base) {
+    alert('尚未設定 VITE_API_BASE')
+    return
+  }
+  // 直接導向後端 LINE 授權起始端點
+  window.location.href = `${base}/api/auth/line/login`
 }
-// =========================
-// 【方法/事件處理】LINE 登入
-// =========================
-function goLineLogin() { router.push('/register') }
-// =========================
-// 【方法/事件處理】直接用 userId 登入（測試用）
-// =========================
-function useUserIdLogin() {
-  if (!testUserId.value.trim()) return alert('請輸入 user_id（UUID）')
-  const u = { userId: testUserId.value.trim(), fullName: '', email: '' }
-  localStorage.setItem('currentUser', JSON.stringify(u))
-  authState.setCurrentUser(u)
-  router.push('/apply')
-}
+
+const handleLineLogin = () => { void goLineLogin() }
+
 // =========================
 // 【方法/事件處理】返回首頁
 // =========================
@@ -226,17 +167,6 @@ function cancelFlow() { router.push('/') }
 .quick-label{ font-size:18px; font-weight:700; color:#000; margin-bottom:10px; }
 
 
-/* === 表單 === */
-.login-form{
-  background:#f9f9f9;
-  border-radius:8px;
-  padding:16px;
-  box-shadow:0 4px 8px rgba(0,0,0,.08);
-}
-.form-row-inline{ display:flex; flex-direction:row; align-items:center; margin-bottom:14px; }
-.form-label{ flex:0 0 96px; font-size:16px; font-weight:500; color:#333; margin-right:14px; text-align:right; }
-.form-select{ flex:1 1 auto; background:#fff; border:1px solid #ccc; border-radius:4px; padding:10px 12px; font-size:16px; color:#333; }
-
 /* === 按鈕 === */
 .line-login-btn{
   width:100%; background:#30b148; border:1px solid #30b148;
@@ -249,29 +179,8 @@ function cancelFlow() { router.push('/') }
   padding:12px 16px; color:#fff; font-size:16px; font-weight:500;
 }
 
-/* === 測試 user_id 登入區 === */
-.user-id-login {
-  margin-top:16px;
-  padding:12px;
-  border:1px dashed #ccc;
-  border-radius:6px;
-  background:#fff;
-}
-.test-title {
-  margin-bottom:8px;
-  font-weight:600;
-}
-.test-inline {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px; /* ✅ 關鍵：按鈕與輸入框間距 */
-  align-items:center;
-  margin-bottom:8px;
-}
-.test-note {
-  color:#666;
-  font-size:13px;
-}
+/* === 測試 user_id 登登入區 === */
+/* 已移除測試用 user_id 登入區的樣式 */
 
 /* === 底部操作列 === */
 .action-row{

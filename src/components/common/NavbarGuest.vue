@@ -105,7 +105,8 @@ const closeMenu = () => (isMenuOpen.value = false)
   border-radius: 6px;
   text-decoration: none;
 }
-.login-pill { background: #0057B8; color: #fff; }
+.login-pill { background: #0057B8; color: #fff; border: 1px solid #0057B8; padding: 8px 12px; border-radius:6px; font-weight:600 }
+.login-pill:hover { filter:brightness(0.95); }
 
 /* 漢堡按鈕（預設桌機隱藏，手機顯示） */
 .hamburger {
