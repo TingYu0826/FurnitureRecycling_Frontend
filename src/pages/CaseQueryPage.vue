@@ -69,9 +69,9 @@
                       <div v-if="c.photos && c.photos.length" class="photo-gallery" style="margin-top:8px">
                         <div v-for="(photo, pidx) in c.photos" :key="pidx" class="photo-item">
                           <div class="photo-box uploaded">
-                            <img :src="photo.url" :alt="photo.label || ('照片' + (pidx+1))" class="photo-image" @error="handleImageError" />
+                            <img :src="photo.url" :alt="'照片' + (pidx+1)" class="photo-image" @error="handleImageError" />
                           </div>
-                          <div class="photo-label">{{ photo.label || ('照片 ' + (pidx+1)) }}</div>
+                          <div class="photo-label">照片 {{ pidx+1 }}</div>
                         </div>
                       </div>
                     </template>
@@ -426,14 +426,13 @@ function toItemStringsAndPhotos(items){
     const unit=name.includes('沙發')?'張':(name.includes('床架')?'個':'件')
     lines.push(`${name} x ${qty} ${unit}`)
     const rawPhotos = ensureArray(it.photos ?? it.photoUrls ?? it.photosUrls ?? it.imageUrls ?? it.images)
-    const names = Array.isArray(it.photoNames) ? it.photoNames : []
-    for(const [i,p] of rawPhotos.entries()){
+    for(const p of rawPhotos){
       let urlStr = null
       if(typeof p === 'string') urlStr = p
       else if(p && typeof p.url === 'string') urlStr = p.url
       else if(p && typeof p.publicUrl === 'string') urlStr = p.publicUrl
       const finalUrl = toPublicUrl(urlStr)
-      if(finalUrl) photos.push({ url: finalUrl, label: names[i] || `圖片 ${i+1}` })
+      if(finalUrl) photos.push({ url: finalUrl })
     }
   }
   return { lines, photos }

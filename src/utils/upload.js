@@ -1,6 +1,7 @@
 // src/utils/upload.js
 // 上傳圖片到後端 /api/uploads，回傳 { url, filename }
 import http from '@/api/http.js'
+import { supabase } from '@/api/supabaseClient.js'
 
 /**
  * 將單一檔案上傳到後端並取得公開 URL
@@ -8,13 +9,29 @@ import http from '@/api/http.js'
  * 回傳：{ url: string, filename: string }
  */
 export async function uploadFile(file) {
-  const form = new FormData()
-  form.append('file', file)
-  const res = await http.post('/api/uploads', form, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  })
-  const data = res?.data || {}
-  return { url: data.url || '', filename: data.filename || '' }
+  // 先嘗試直接上傳到 Supabase Storage
+  const bucket = 'recycle-uploads'
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'dat'
+  const uniqueName = `${Date.now()}_${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`
+  try {
+    const { data, error } = await supabase.storage.from(bucket).upload(`uploads/${uniqueName}`, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type
+    })
+    if (error) throw error
+    // 取得公開 URL
+    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(data.path)
+    return { url: pub.publicUrl, filename: uniqueName }
+  } catch (e) {
+    console.warn('[upload] Supabase storage 上傳失敗，改用後端 API /api/uploads', e)
+    // Fallback 改用原本後端 API
+    const form = new FormData()
+    form.append('file', file)
+    const res = await http.post('/api/uploads', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+    const d = res?.data || {}
+    return { url: d.url || '', filename: d.filename || uniqueName }
+  }
 }
 
 /**
