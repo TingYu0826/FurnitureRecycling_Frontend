@@ -140,13 +140,15 @@
                     :class="{ 'group-invalid': !!errors.photosByItem[item.itemId] }"
                 >
                   <h4 class="upload-section-title">
-                    {{ item.itemName }} ({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})
+                    <span class="upload-section-name">{{ item.itemName }}</span>
+                    <span class="upload-section-qty">({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})</span>
+                    <button type="button" class="item-reset-inline-btn" @click="clearItem(item.itemId)">清除此家具</button>
                   </h4>
 
                   <div class="upload-field">
                     <p class="upload-note">需要上傳 {{ stateByItemId[item.itemId].qty }} 張照片（JPG 或 PNG，≤5MB）</p>
                     <p class="upload-status">
-                      已上傳：{{ (stateByItemId[item.itemId]?.previewUrls?.length || 0) }} / {{ (stateByItemId[item.itemId]?.qty || 0) }} 張
+                      已上傳：{{ stateByItemId[item.itemId].previewUrls.length }} / {{ stateByItemId[item.itemId].qty }} 張
                     </p>
 
                     <div class="upload-row">
@@ -161,46 +163,35 @@
                           accept="image/jpeg,image/jpg,image/png"
                       />
                       <button type="button" class="btn-choose-file" @click="triggerFileInput(item.itemId)">
-                        選擇照片（可多選）
+                        {{ (stateByItemId[item.itemId]?.qty || 0) > 1 ? '選擇圖片(可多選)' : '選擇圖片' }}
                       </button>
                     </div>
 
                     <!-- 已選檔案清單＋刪除 -->
-                    <div v-if="(stateByItemId[item.itemId]?.fileNames?.length || 0) > 0" class="preview-files">
+                    <div v-if="stateByItemId[item.itemId].fileNames.length > 0" class="preview-files">
                       <div
-                        v-for="(name, idx) in stateByItemId[item.itemId].fileNames"
-                        :key="idx"
-                        class="preview-file-item"
+                          v-for="(name, idx) in stateByItemId[item.itemId].fileNames"
+                          :key="idx"
+                          class="preview-file-item"
                       >
-                        <div class="preview-file-inner">
-                          <a
+                        <a
                             :href="stateByItemId[item.itemId].previewUrls[idx]"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="preview-file-name link-preview"
-                          >
-                            {{ name }}
-                          </a>
-                          <input
-                            type="text"
-                            class="photo-name-input"
-                            v-model="stateByItemId[item.itemId].photoNames[idx]"
-                            :placeholder="`圖片名稱（必填）`"
-                            :class="{ 'is-invalid': errors.photosByItem[item.itemId] && !(stateByItemId[item.itemId].photoNames[idx] || '').trim() }"
-                          />
-                          <button
-                            type="button"
-                            class="remove-file-btn"
-                            @click="removeFile(item.itemId, idx)"
-                          >刪除</button>
-                        </div>
+                        >
+                          {{ name }}
+                        </a>
+                        <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
 
-                    <p v-if="errors.photosByItem[item.itemId]" class="field-error" role="alert">
-                      {{ errors.photosByItem[item.itemId] }}
-                    </p>
+                    <!-- 新增：清除這個家具項目的數量與檔案 -->
                   </div>
+
+                  <p v-if="errors.photosByItem[item.itemId]" class="field-error" role="alert">
+                    {{ errors.photosByItem[item.itemId] }}
+                  </p>
                 </div>
               </div>
 
@@ -224,15 +215,18 @@
             </section>
 
             <!-- 已添加清單（若完全沒選則整塊高亮提示） -->
-            <div class="added-list-wrapper" :class="{ 'group-invalid': !!errors.items }">
+            <div class="added-list-wrapper" :class="{ 'group-invalid': !!errors.items || !!errors.added }">
               <div class="added-list-header">已添加項目({{ addedItems.length }})</div>
               <p v-if="errors.items" class="field-error" role="alert">{{ errors.items }}</p>
+              <p v-if="errors.added" class="field-error" role="alert">{{ errors.added }}</p>
 
               <div class="added-list-box">
                 <div v-if="addedItems.length === 0" class="empty-text">尚未添加任何項目</div>
                 <ul v-else class="added-list-ul">
-                  <li v-for="(it, i) in addedItems" :key="i" class="added-item-row">
-                    <div class="added-item-text">{{ it.catalogItem.type }}：{{ it.qtySummary }}</div>
+                  <li v-for="(it, i) in addedItemsDisplay" :key="i" class="added-item-row">
+                    <div :class="['added-item-text', { indented: !it.showType }]">
+                      <template v-if="it.showType">{{ it.catalogItem.type }}：</template>{{ it.qtySummary }}
+                    </div>
                     <button class="added-remove-btn" type="button" @click="removeItem(i)">刪除</button>
                   </li>
                 </ul>
@@ -243,8 +237,8 @@
 
         <!-- 底部操作 -->
         <div class="action-row bottom-action-row">
-          <button class="primary-solid-btn" type="button" @click="goBack">返回上一步</button>
-          <button class="primary-outline-btn" type="button" @click="resetForm">重新填寫</button>
+          <button class="primary-outline-btn" type="button" @click="cancelForm">取消填寫</button>
+          <button class="primary-solid-btn" type="button" @click="resetForm">重新填寫</button>
         </div>
 
         <!-- 提交 -->
@@ -288,7 +282,7 @@ import listIcon from '../assets/applicationpage/list.png'
 // =========================
 // 【API 匯入】後端 API 與外部服務
 // =========================
-import { createApplication } from '@/api/applications.js' // 送出申請單
+import { createApplication, getApplicationById } from '@/api/applications.js' // 送出申請單
 import * as publicLookup from '@/api/publicLookup.js'     // 取得站點、家具清單
 import { fetchStationDetail } from '@/api/stations.js'     // 取得站點詳細
 import { uploadFile, isValidImageFile } from '@/utils/upload.js'
@@ -344,10 +338,9 @@ function loadDraft() {
       requestDate: (d.form?.requestDate ?? d.form?.date ?? '')
     })
 
-    // 各項目狀態（數量、已上傳連結）—統一用 ensureItemState 正規化
+    // 各項目狀態（數量、已上傳連結）
     Object.keys(d.stateByItemId || {}).forEach(k => {
-      stateByItemId[k] = d.stateByItemId[k] || {}
-      ensureItemState(k)
+      stateByItemId[k] = d.stateByItemId[k]
     })
 
     addedItems.value = Array.isArray(d.addedItems) ? d.addedItems : []
@@ -463,27 +456,17 @@ const typeOptions = computed(() => Object.keys(variantsByType.value))
 // =========================
 const stateByItemId = reactive({})
 function ensureItemState(itemId) {
-  if (!itemId) return null
-  let s = stateByItemId[itemId]
-  if (!s) {
-    s = { qty: 0, fileNames: [], previewUrls: [], filePaths: [], photoNames: [] }
-    stateByItemId[itemId] = s
+  if (!stateByItemId[itemId]) {
+    stateByItemId[itemId] = { qty: 0, fileNames: [], previewUrls: [], filePaths: [], pendingFiles: [], remoteUrls: [] }
   } else {
-    s.qty = (typeof s.qty === 'number' && Number.isFinite(s.qty)) ? s.qty : Number(s.qty) || 0
+    const s = stateByItemId[itemId]
     s.fileNames = Array.isArray(s.fileNames) ? s.fileNames : []
     s.previewUrls = Array.isArray(s.previewUrls) ? s.previewUrls : []
     s.filePaths = Array.isArray(s.filePaths) ? s.filePaths : []
-    s.photoNames = Array.isArray(s.photoNames) ? s.photoNames : []
+    s.pendingFiles = Array.isArray(s.pendingFiles) ? s.pendingFiles : []
+    s.remoteUrls = Array.isArray(s.remoteUrls) ? s.remoteUrls : []
   }
-  // 保持 photoNames 與 previewUrls 長度一致（不足補空字串，過長裁切）
-  if (s.photoNames.length < s.previewUrls.length) {
-    for (let i = s.photoNames.length; i < s.previewUrls.length; i++) {
-      s.photoNames[i] = ''
-    }
-  } else if (s.photoNames.length > s.previewUrls.length) {
-    s.photoNames = s.photoNames.slice(0, s.previewUrls.length)
-  }
-  return s
+  return stateByItemId[itemId]
 }
 
 // =========================
@@ -504,26 +487,32 @@ const totalPhotoCount = computed(() =>
 // 【響應式】將各 item 的數量聚合成「已選清單」供使用者檢查
 // =========================
 const addedItems = ref([])
-// 【方法/事件處理】彙整已選家具
+// 【方法/事件處理】彙整已選家具（只追加新項目，不覆蓋）
 function addItem() {
-  const temp = []
+  // 允許重複加入：每次按下都 snapshot 目前所有 qty>0 的項目並追加
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
-    if (s && s.qty > 0) {
-      const unit = item.type === '床架' ? '個' : '張'
-      temp.push({ type: item.type, text: `${item.itemName} x ${s.qty} ${unit}` })
-    }
+    if (!s || s.qty <= 0) continue
+    const unit = item.type === '床架' ? '個' : '張'
+    addedItems.value.push({
+      itemId: item.itemId,
+      catalogItem: { type: item.type },
+      qtySummary: `${item.itemName} x ${s.qty} ${unit}`
+    })
   }
-  const grouped = {}
-  for (const t of temp) {
-    if (!grouped[t.type]) grouped[t.type] = []
-    grouped[t.type].push(t.text)
-  }
-  addedItems.value = Object.entries(grouped).map(([type, arr]) => ({
-    catalogItem: { type },
-    qtySummary: arr.join('，')
-  }))
 }
+// 分組顯示：同類型第一筆顯示類型，其後同類型行僅縮排顯示內容
+const addedItemsDisplay = computed(() => {
+  const result = []
+  const seen = new Set()
+  for (const it of addedItems.value) {
+    const type = it.catalogItem.type
+    const showType = !seen.has(type)
+    if (showType) seen.add(type)
+    result.push({ ...it, showType })
+  }
+  return result
+})
 const itemSummaryText = computed(() => {
   if (!addedItems.value.length) return ''
   return addedItems.value.map(it => `${it.catalogItem.type}：${it.qtySummary}`).join('；')
@@ -541,9 +530,25 @@ function decQty(itemId) {
       s.fileNames = s.fileNames.slice(0, s.qty)
       s.previewUrls = s.previewUrls.slice(0, s.qty)
       s.filePaths = s.filePaths ? s.filePaths.slice(0, s.qty) : []
-      s.photoNames = s.photoNames ? s.photoNames.slice(0, s.qty) : []
     }
   }
+}
+// 新增：清除單一家具（數量歸零＋清空檔案＋移除快照）
+function clearItem(itemId){
+  const s = stateByItemId[itemId]
+  if(!s) return
+  // 若之前有錯誤提示移除
+  if(errors.photosByItem[itemId]) delete errors.photosByItem[itemId]
+  // 釋放所有預覽 URL
+  try { s.previewUrls.forEach(u=>{ try{ URL.revokeObjectURL(u) }catch{} }) } catch {}
+  s.qty = 0
+  s.fileNames = []
+  s.previewUrls = []
+  s.filePaths = []
+  s.pendingFiles = []
+  s.remoteUrls = []
+  // 從已選家具快照列表移除所有同 itemId 的行
+  addedItems.value = addedItems.value.filter(it => it.itemId !== itemId)
 }
 
 /* =========================
@@ -555,62 +560,42 @@ function decQty(itemId) {
 
 /* 圖片上傳：限制檔型/大小，上傳至 Supabase Storage，保存 publicUrl 與原檔名 */
 async function onFileChange(e, itemId) {
-  // 開始先確保狀態存在與正確（反應性 + 安全形態）
-  let state = ensureItemState(itemId)
-   const required = state.qty
-   if (!required) return
-
-   // race guard：再次確保狀態（避免併發下其他地方改變 shape）
-   state = ensureItemState(itemId)
-
-   const files = Array.from(e.target.files || []).slice(0, required)
-   const names = []
-   const urls = []
-   const paths = []
-   const pnames = []
-
-   for (const file of files) {
-     if (!isValidImageFile(file)) continue
-     try {
-       const { url, filename } = await uploadFile(file)
-       names.push(file.name)
-       urls.push(url)
-       paths.push(filename)
-       pnames.push('')
-     } catch (err) {
-       console.warn('upload failed', err)
-     }
-   }
-
-   // 寫入前再保險一次，並指派新陣列（避免殘留舊長度）
-   state = ensureItemState(itemId)
-   state.fileNames = names
-   state.previewUrls = urls
-   state.filePaths = paths
-   state.photoNames = pnames
-
-   try { e.target.value = '' } catch {}
+  const state = ensureItemState(itemId)
+  const required = state.qty
+  if (!required) return
+  const files = Array.from(e.target.files || []).slice(0, required)
+  // 清除舊的（避免累積）
+  // 釋放舊物件URL
+  state.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
+  state.fileNames = []
+  state.previewUrls = []
+  state.pendingFiles = []
+  state.remoteUrls = [] // 尚未真正上傳
+  for (const file of files) {
+    if (!isValidImageFile(file)) continue
+    const objUrl = URL.createObjectURL(file)
+    state.pendingFiles.push(file)
+    state.fileNames.push(file.name)
+    state.previewUrls.push(objUrl)
+  }
+  // 若使用者選的檔案少於需求數量，可提示（不改 errors.photosByItem 讓 validateForm 處理）
+  try { e.target.value = '' } catch {}
 }
 
 /* 刪除單一已上傳紀錄（此處不直接刪雲端檔案，僅移除 UI 與 payload） */
 function removeFile(itemId, idx) {
   const s = ensureItemState(itemId)
   if (!s) return
-  const n = s.previewUrls?.length || 0
-  if (typeof idx !== 'number' || idx < 0 || idx >= n) return
-  // 同步移除四個陣列
+  const n = s.previewUrls.length
+  if (idx < 0 || idx >= n) return
+  // 釋放物件 URL
+  try { URL.revokeObjectURL(s.previewUrls[idx]) } catch {}
   s.previewUrls.splice(idx, 1)
-  if (Array.isArray(s.fileNames)) s.fileNames.splice(idx, 1)
+  s.fileNames.splice(idx, 1)
+  s.pendingFiles.splice(idx, 1)
+  // remoteUrls / filePaths 僅在送出後才有，這裡不一定存在
+  if (Array.isArray(s.remoteUrls)) s.remoteUrls.splice(idx, 1)
   if (Array.isArray(s.filePaths)) s.filePaths.splice(idx, 1)
-  if (Array.isArray(s.photoNames)) s.photoNames.splice(idx, 1)
-  // 長度校正與補齊
-  if (!Array.isArray(s.photoNames)) s.photoNames = []
-  if (s.photoNames.length < s.previewUrls.length) {
-    for (let i = s.photoNames.length; i < s.previewUrls.length; i++) s.photoNames[i] = ''
-  } else if (s.photoNames.length > s.previewUrls.length) {
-    s.photoNames = s.photoNames.slice(0, s.previewUrls.length)
-  }
-  console.log('[ApplyPage] removed photo', { itemId, photoIndex: idx, state: { qty: s.qty, names: s.fileNames, urls: s.previewUrls, photoNames: s.photoNames } })
 }
 
 // =========================
@@ -644,50 +629,25 @@ const placementSummaryText = computed(() => {
 // =========================
 // 【響應式】驗證狀態
 // =========================
-const errors = reactive({
-  stationId: '',
-  date: '',
-  items: '',
-  photosByItem: {} // { [itemId]: message }
-})
-// 【方法/事件處理】清除錯誤
-function clearErrors() {
-  errors.stationId = ''
-  errors.date = ''
-  errors.items = ''
-  errors.photosByItem = {}
-}
+const errors = reactive({ stationId: '', date: '', items: '', added: '', photosByItem: {} })
+function clearErrors() { errors.stationId=''; errors.date=''; errors.items=''; errors.added=''; errors.photosByItem = {} }
 
 // 表單驗證：站點/日期/至少 1 項家具/照片數量對齊
 // 回傳值：boolean，true 表示驗證通過
 function validateForm() {
-  clearErrors()
-  let ok = true
-
+  clearErrors(); let ok = true
   if (!form.stationId) { errors.stationId = '必須填寫'; ok = false }
   if (!form.requestDate) { errors.date = '必須填寫'; ok = false }
   else if (form.requestDate < minDateStr) { errors.date = `日期至少為 ${minDateStr}（後天）`; ok = false }
-
   const anyQty = furnitureList.value.some(it => (stateByItemId[it.itemId]?.qty || 0) > 0)
   if (!anyQty) { errors.items = '請至少選擇 1 項家具並設定數量'; ok = false }
-
+  if (anyQty && addedItems.value.length === 0) { errors.added = '請先按下「添加到已選家具」按鈕再送出'; ok = false }
   for (const it of furnitureList.value) {
     const s = stateByItemId[it.itemId]
     if (!s || s.qty === 0) continue
-    const uploaded = (s.previewUrls || []).length
-    if (uploaded < s.qty) {
-      errors.photosByItem[it.itemId] = `此項需上傳 ${s.qty} 張照片，已上傳 ${uploaded} 張`
-      ok = false
-      continue
-    }
-    // 圖片名稱必填檢查
-    const namesOk = Array.isArray(s.photoNames) && s.photoNames.length >= s.qty && s.photoNames.slice(0, s.qty).every(n => typeof n === 'string' && n.trim().length > 0)
-    if (!namesOk) {
-      errors.photosByItem[it.itemId] = `請為此項的 ${s.qty} 張照片填寫對應的名稱`
-      ok = false
-    }
+    const localSelected = s.pendingFiles.length
+    if (localSelected < s.qty) { errors.photosByItem[it.itemId] = `此項需選擇 ${s.qty} 張照片，已選擇 ${localSelected} 張`; ok = false }
   }
-
   return ok
 }
 
@@ -703,116 +663,105 @@ async function focusFirstError() {
    四、提交／返回／重設
    ========================= */
 async function submitApplication() {
-  // ✅ 送出前的「登入雙檢」：優先讀取 store，備援讀取 localStorage
+  if (!validateForm()) { alert('請完整填寫必填欄位'); await focusFirstError(); return }
+  const confirmMsg = '是否確認送出申請？\n\n送出後若已進入審核流程可能無法再修改。'
+  if (!window.confirm(confirmMsg)) return
   const loggedByStore = !!authState.isLoggedIn
   let loggedByLocal
   try {
     const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
     const u = raw ? JSON.parse(raw) : null
     loggedByLocal = !!u?.userId
-  } catch {
-    loggedByLocal = false
+  } catch { loggedByLocal = false }
+  if (!(loggedByStore || loggedByLocal)) { alert('請先登入會員再送出申請'); router.push({ name: 'login', query: { redirect: '/apply' } }); return }
+  // 真正開始上傳所有 pendingFiles → remoteUrls
+  const uploadErrorsCollect = []
+  for (const item of furnitureList.value) {
+    const s = stateByItemId[item.itemId]
+    if (!s || s.qty === 0) continue
+    s.remoteUrls = []
+    const filesToUpload = s.pendingFiles.slice(0, s.qty)
+    for (const f of filesToUpload) {
+      try {
+        const { url } = await uploadFile(f)
+        if (url) s.remoteUrls.push(url)
+        else uploadErrorsCollect.push(`${item.itemName} 有檔案未取得 URL`)
+      } catch (e) {
+        uploadErrorsCollect.push(`${item.itemName} 上傳失敗: ${f.name}`)
+      }
+    }
+    if (s.remoteUrls.length < s.qty) {
+      errors.photosByItem[item.itemId] = `此項需上傳 ${s.qty} 張照片，已成功 ${s.remoteUrls.length} 張`
+    }
   }
-
-  if (!(loggedByStore || loggedByLocal)) {
-    alert('請先登入會員再送出申請')
-    router.push({ name: 'login', query: { redirect: '/apply' } })
+  if (uploadErrorsCollect.length || Object.keys(errors.photosByItem).length) {
+    alert('部分照片上傳失敗，請重試。\n' + uploadErrorsCollect.join('\n'))
     return
   }
-
-  // 欄位驗證
-  if (!validateForm()) {
-    await focusFirstError()
-    return
-  }
-
-  // 整理 items payload：逐一將各品項的數量與照片映射到後端格式
+  // 整理 payload 使用 remoteUrls
   const items = []
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
     if (s && s.qty > 0) {
-      const photos = (s.previewUrls || []).slice(0, s.qty)
-      const photoNames = (s.fileNames || []).slice(0, s.qty)
       items.push({
         furnitureItemId: item.itemId,
         itemName: item.itemName,
         quantity: s.qty,
-        photos,
-        photoNames,
-        type: item.type || 'UNKNOWN'
+        photos: s.remoteUrls.slice(0, s.qty),
+        type: item.type
       })
     }
   }
-
   const totalItemsCount = items.reduce((sum, it) => sum + (it.quantity || 0), 0)
-
   const payload = {
     userId: form.userId,
     stationId: form.stationId,
     requestedDate: form.requestDate,
     totalItems: totalItemsCount,
-    suggestedVehicle: 'FLATBED', // 之後可以改成依體積判斷
+    suggestedVehicle: 'FLATBED',
     status: 'SUBMITTED',
-    items
+    items,
+    ...(isEditMode.value ? { originalApplicationId: editingApplicationId.value } : {})
   }
-
   try {
-    // 串接 API：送出申請單
     const data = await createApplication(payload)
     const appId = data.applicationId || data.id
-    if (!appId) {
-      alert('後端回應缺少申請單編號')
-      return
-    }
-
-    // 送出成功後清草稿，避免回上一頁看到舊資料殘留
-    clearDraft()
-
-    // 將關鍵資訊帶到「案件成立」頁作顯示
-    const stationLabel =
-      (stationOptions.value.find(s => s.value === form.stationId)?.label) ||
-      form.stationId
-
-    const draft = {
-      stationId: form.stationId,
-      stationLabel,
-      address: form.address || '',
-      requestedDate: form.requestDate,
-      items: payload.items
-    }
-
+    if (!appId) { alert('後端回應缺少申請單編號'); return }
+    const stationLabel = (stationOptions.value.find(s => s.value === form.stationId)?.label) || form.stationId
+    const draft = { stationId: form.stationId, stationLabel, address: form.address || '', requestedDate: form.requestDate, items: payload.items }
     sessionStorage.setItem(`caseDraft:${appId}`, JSON.stringify(draft))
     sessionStorage.setItem('lastAppId', appId)
-
+    // 釋放所有物件 URL
+    Object.values(stateByItemId).forEach(s => s.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} }))
+    resetForm()
     router.push(`/case-created/${appId}`)
   } catch (err) {
-    const msg =
-      err?.response?.data?.message ||
-      err?.message ||
-      '未知錯誤，請稍後再試'
-    console.error('[ApplyPage] submitApplication error', err)
-    alert('送出申請失敗：' + msg)
+    const msg = err?.response?.data?.message || '申請送出失敗，請稍後再試。'
+    alert(msg)
   }
 }
 
 /** 返回上一頁前保存草稿，確保回來仍在 */
-function goBack() {
-  saveDraft()
-  window.history.back()
+function cancelForm(){
+  try { clearDraft() } catch {}
+  // 不保存草稿直接導向首頁
+  router.push('/')
 }
 
 /** 重新填寫：清畫面＋清本機草稿 */
 function resetForm() {
-   form.stationId = ''
-   form.address = ''
-   form.requestDate = ''
-   Object.keys(stateByItemId).forEach(k => {
-     const s = stateByItemId[k]
-     s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []; s.photoNames = []
-   })
-   addedItems.value = []
-   clearErrors()
-   clearDraft()
+  form.stationId = ''
+  form.address = ''
+  form.date = ''
+  form.requestDate = ''
+  Object.keys(stateByItemId).forEach(k => {
+    const s = stateByItemId[k]
+    s.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
+    s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []; s.pendingFiles = []; s.remoteUrls = []
+  })
+  addedItems.value = []
+  clearErrors()
+  clearDraft()
 }
 
 /* =========================
@@ -943,7 +892,7 @@ onMounted(async () => {
     loadDraft()
   } catch (e) {
     console.error('初始化失敗', e)
-    alert('初始化失敗，請重新整理或稍後再試')
+    alert('初始化失敗，請��新整理或稍後再試')
   }
 })
 
@@ -957,6 +906,160 @@ watch(form, scheduleSaveDraft, { deep: true })
 watch(stateByItemId, scheduleSaveDraft, { deep: true })
 watch(addedItems, scheduleSaveDraft, { deep: true })
 watch(currentType, scheduleSaveDraft)
+
+// 分頁關閉或重新整理前，保險存一次
+window.addEventListener('beforeunload', saveDraft)
+
+// 編輯模式相關
+const isEditMode = ref(false)
+const editingApplicationId = ref('')
+// 載入編輯資料
+async function loadForEdit(appId){
+  try {
+    const data = await getApplicationById(appId)
+    if (!data || !data.applicationId) return
+    isEditMode.value = true
+    editingApplicationId.value = data.applicationId
+    form.stationId = data.stationId || ''
+    form.requestDate = data.requestedDate || ''
+    if (!furnitureList.value.length) {
+      let retries=0; while(!furnitureList.value.length && retries<10){ await new Promise(r=>setTimeout(r,150)); retries++ }
+    }
+    const rawItems = Array.isArray(data.items)?data.items:[]
+    for(const it of rawItems){
+      const key = it.furnitureItemId || it.itemId || it.id
+      if(!key) continue
+      const s = ensureItemState(key)
+      s.qty = it.quantity || 0
+      const photos = Array.isArray(it.photos)?it.photos:[]
+      s.remoteUrls = photos.slice()
+      s.pendingFiles = []
+      s.fileNames = photos.map(p=> (p.split('/').pop()||'photo'))
+      s.previewUrls.forEach(u=>{ try{ URL.revokeObjectURL(u) }catch{} })
+      s.previewUrls = photos.slice()
+    }
+    addItem()
+    if(form.stationId && !form.address) onStationChange()
+  } catch(e){ console.warn('loadForEdit failed', e) }
+}
+
+// 掛載時檢查是否有 edit= 的參數，有則載入該申請單資料
+onMounted(async () => {
+  // 移除重複與錯誤插入的第二個 onMounted 區塊，整合 editId 載入到第一個 onMounted 成功後段
+  // ...existing code onMounted definition remains above...
+
+  // 掛載時檢查是否有 edit= 的參數，有則載入該申請單資料
+  try {
+    const editId = route.query.edit
+    if (editId) loadForEdit(editId)
+  } catch (e) {
+    // noop
+  }
+
+  // ✅ 溫和登入還原：優先使用 authState，其次 localStorage，再次 URL query.userId
+  let uid = authState.userId
+
+  // ② 嘗試從 localStorage 回復
+  if (!uid) {
+    try {
+      const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+      if (raw) {
+        const u = JSON.parse(raw)
+        uid = u?.userId
+        if (uid) {
+          if (typeof authState.setCurrentUser === 'function') {
+            authState.setCurrentUser(u)
+          } else {
+            authState.userId = uid
+            authState.userName = u.fullName || u.name || u.displayName || u.userName || ''
+            authState.userEmail = u.email || ''
+            authState.userPhone = u.phone || ''
+          }
+          authState.isLoggedIn = true
+          try { sessionStorage.setItem('fr:session', '1') } catch {}
+        }
+      }
+    } catch { /* ignore */ }
+  }
+
+  // ③ 最後再看 URL 上是否帶 userId（從 LINE/後端導回）
+  if (!uid) {
+    const qId = route.query?.userId
+    if (qId) {
+      uid = qId
+      authState.userId = qId
+      authState.isLoggedIn = true
+      try {
+        sessionStorage.setItem('fr:session', '1')
+        localStorage.setItem('fr:currentUser', JSON.stringify({ userId: qId }))
+      } catch {}
+    }
+  }
+
+  // ④ 真的補不起來才擋掉
+  if (!uid) {
+    alert('尚未登入，請先登入再申請')
+    router.push({ name: 'login', query: { redirect: '/apply' } })
+    return
+  }
+
+  // 確認表單中也有 userId
+  form.userId = uid
+
+  // 初始化站點清單與家具品項清單
+  try {
+    // 串接 API：平行取得站點與家具清單
+    const [resStations, resFurniture] = await Promise.all([
+      publicLookup.fetchStations(),
+      publicLookup.fetchFurnitureItems()
+    ])
+    // 正規化站點清單，確保有 value/label/address 可用於顯示「名稱（地址）」
+    const rawStations = resStations.data || []
+    stationOptions.value = rawStations.map((s) => ({
+      value: s?.value ?? s?.stationId ?? s?.id ?? s?.code ?? String(s),
+      label: s?.label ?? s?.name ?? s?.stationName ?? s?.title ?? String(s),
+      address: s?.address ?? s?.location ?? s?.addr ?? s?.addressText ?? ''
+    }))
+
+    // 進一步補齊沒有 address 的站點（逐一打明細 API）
+    const needDetail = stationOptions.value.filter(o => o.value && !o.address)
+    if (needDetail.length > 0) {
+      try {
+        await Promise.all(needDetail.map(async (o) => {
+          try {
+            const res = await fetchStationDetail(o.value)
+            o.address = res?.data?.address || res?.data?.location || res?.data?.addr || res?.data?.addressText || ''
+          } catch {}
+        }))
+      } catch {}
+    }
+
+    furnitureList.value = resFurniture.data || []
+
+    // 設定預設分頁（第一個類型）
+    const types = Object.keys(
+        furnitureList.value.reduce((acc, f) => { acc[f.type] = true; return acc }, {})
+    )
+    currentType.value = types[0] || ''
+
+    // 清單就緒後再嘗試載入草稿，避免還原時找不到 item
+    loadDraft()
+  } catch (e) {
+    console.error('初始化失敗', e)
+    alert('初始化失敗，請重新整理或稍後再試')
+  }
+})
+
+// 自動儲存：使用者停止輸入 400ms 後寫入草稿
+// let draftTimer = null
+// function scheduleSaveDraft() {
+//   clearTimeout(draftTimer)
+//   draftTimer = setTimeout(saveDraft, 400)
+// }
+// watch(form, scheduleSaveDraft, { deep: true })
+// watch(stateByItemId, scheduleSaveDraft, { deep: true })
+// watch(addedItems, scheduleSaveDraft, { deep: true })
+// watch(currentType, scheduleSaveDraft)
 
 // 分頁關閉或重新整理前，保險存一次
 window.addEventListener('beforeunload', saveDraft)
@@ -1070,16 +1173,12 @@ window.addEventListener('beforeunload', saveDraft)
 .upload-hint-desc{ color:#000; }
 .upload-field{ font-size:14px; color:#000; line-height:1.5; margin-bottom:16px; }
 .upload-note{ margin-bottom:8px; font-weight:700; color:#000; }
-/* 新增提示強調名稱必填 */
-.upload-note::after{ content:'（照片與名稱皆為必填）'; font-weight:400; color:#d32f2f; margin-left:4px; font-size:13px; }
-.upload-row{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-/* 與下方圖片名稱欄之間留白 */
-.upload-row{ margin-bottom: 10px; }
-/* 預覽清單上方留白，避免緊貼按鈕 */
-.preview-files{ margin-top: 8px; }
-/* 單筆檔名、名稱輸入與刪除按鈕之間的水平間距 */
-.preview-file-inner{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.upload-row{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px; }
 .file-input{ max-width:220px; font-size:14px; }
+
+/* 新增：檔案預覽容器與項目 */
+.preview-files{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.preview-file-item{ display:flex; gap:16px; }
 
 .btn-choose-file{
   background:#0057B8; border:1px solid #0057B8; border-radius:6px;
@@ -1088,7 +1187,7 @@ window.addEventListener('beforeunload', saveDraft)
 }
 .btn-choose-file:hover{ filter:brightness(1.08); }
 
-.preview-file-name{ margin-top:8px; font-size:14px; color:#000; }
+.preview-file-name{ margin-top:8px; font-size:16px;  color:#000; }
 .link-preview{ color:#0066cc; text-decoration:underline; cursor:pointer; }
 .link-preview:hover{ color:#004080; }
 
@@ -1108,6 +1207,7 @@ window.addEventListener('beforeunload', saveDraft)
 .added-list-ul{ list-style:none; padding:0; margin:0; text-align:left; }
 .added-item-row{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ddd; padding:8px 0; font-size:15px; color:#000; }
 .added-item-text{ flex:1; padding-right:12px; word-break:break-word; }
+.added-item-text.indented{ padding-left:2.6em; position:relative; }
 
 /* === 刪除 === */
 .added-remove-btn,.remove-file-btn{
@@ -1166,7 +1266,11 @@ window.addEventListener('beforeunload', saveDraft)
 }
 .current-user-name{ font-weight: 700; color:#0057B8; }
 
-/* 追加：圖片名稱輸入欄樣式 */
-.photo-name-input{ margin-left:8px; min-width:200px; max-width:100%; border:1px solid #000; border-radius:2px; padding:4px 6px; font-size:14px; }
-.photo-name-input.is-invalid{ border-color:#d32f2f !important; box-shadow:0 0 0 2px rgba(211,47,47,.15); }
+.item-actions-row{ /* removed */ display:none; }
+.item-reset-btn{ /* removed legacy btn style */ display:none; }
+.item-reset-inline-btn{ margin-left:12px; background:#fff; border:1px solid #dc3545; color:#dc3545; border-radius:4px; padding:4px 10px; font-size:14px; cursor:pointer; line-height:1.2; }
+.item-reset-inline-btn:hover{ background:#dc3545; color:#fff; }
+.upload-section-title{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:16px; margin:0 0 12px; }
+.upload-section-name{ font-weight:700; }
+.upload-section-qty{ font-weight:500; color:#000; }
 </style>

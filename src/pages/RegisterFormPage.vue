@@ -67,18 +67,23 @@
       <form class="form-block" @submit.prevent="submitRegister">
         <!-- 姓名欄位 -->
         <div class="form-row">
-          <label class="form-label" for="name">姓名</label>
-          <input id="name" v-model="name" type="text" class="form-input" placeholder="請輸入姓名" />
+          <label class="form-label" for="name">姓名 <span class="required-mark">（必填）</span></label>
+          <input id="name" v-model="name" type="text" class="form-input" :class="{ 'is-invalid': showRequiredErrors && !name.trim() }" placeholder="請輸入姓名" />
+          <p v-if="showRequiredErrors && !name.trim()" class="field-error" role="alert">姓名為必填</p>
         </div>
         <!-- 電子郵件欄位 -->
         <div class="form-row">
-          <label class="form-label" for="email">電子郵件</label>
-          <input id="email" v-model="email" type="email" class="form-input" placeholder="請輸入信箱" />
+          <label class="form-label" for="email">電子郵件 <span class="required-mark">（必填）</span></label>
+          <input id="email" v-model="email" type="email" class="form-input" placeholder="請輸入信箱" :class="{ 'is-invalid': (!!emailError) || (showRequiredErrors && !email.trim()) }" @input="clearEmailError" />
+          <p v-if="showRequiredErrors && !email.trim()" class="field-error" role="alert">電子郵件為必填</p>
+          <p v-else-if="emailError" class="field-error" role="alert">{{ emailError }}</p>
         </div>
         <!-- 連絡電話欄位 -->
         <div class="form-row">
-          <label class="form-label" for="phone">連絡電話</label>
-          <input id="phone" v-model="phone" type="tel" class="form-input" placeholder="請輸入電話" />
+          <label class="form-label" for="phone">連絡電話 <span class="required-mark">（必填）</span></label>
+          <input id="phone" v-model="phone" type="tel" class="form-input" placeholder="請輸入電話" :class="{ 'is-invalid': (!!phoneError) || (showRequiredErrors && !phone.trim()) }" @input="clearPhoneError" />
+          <p v-if="showRequiredErrors && !phone.trim()" class="field-error" role="alert">連絡電話為必填</p>
+          <p v-else-if="phoneError" class="field-error" role="alert">{{ phoneError }}</p>
         </div>
 
         <!-- 條款確認區（禁止手動勾選，必須透過彈窗） -->
@@ -131,6 +136,12 @@ const email = ref('')
 const phone = ref('')
 const saving = ref(false)
 
+// 新增：格式錯誤訊息
+const emailError = ref('')
+const phoneError = ref('')
+function clearEmailError(){ if(emailError.value) emailError.value='' }
+function clearPhoneError(){ if(phoneError.value) phoneError.value='' }
+
 // 從路由 query 取得 userId
 const userId = computed(() => route.query.userId)
 
@@ -140,6 +151,7 @@ const showPolicy = ref(false)
 const policyScrollEl = ref(null)
 const scrolledToBottom = ref(false)
 const canAgree = computed(() => scrolledToBottom.value)
+const showRequiredErrors = ref(false)
 
 function onPolicyScroll(e) {
   const el = e.target
@@ -181,11 +193,21 @@ onMounted(async () => {
   }
 })
 
+function validateFormat(){
+  emailError.value=''; phoneError.value='';
+  const emailVal = (email.value||'').trim();
+  if(!emailVal){ /* 必填錯誤在 submit 時由 showRequiredErrors 控制 */ } else if(!emailVal.includes('@')) { emailError.value='信箱格式錯誤，需包含 @'; }
+  const digits = (phone.value||'').replace(/\D/g,'');
+  if(!phone.value.trim()){ /* 必填錯誤延後顯示 */ } else if(digits.length !== 10){ phoneError.value='電話號碼需為 10 位數字'; }
+  return !emailError.value && !phoneError.value;
+}
+
 // 新的註冊送出：按下才呼叫 POST /api/app-users/line-register
 async function submitRegister() {
   if (!userId.value) return
-  if (!name.value.trim()) { alert('姓名不可為空'); return }
-  if (!phone.value.trim()) { alert('電話不可為空'); return }
+  showRequiredErrors.value = true
+  if (!name.value.trim() || !email.value.trim() || !phone.value.trim()) { return }
+  if (!validateFormat()) { return }
   if (!agree.value) { alert('請先閱讀並同意隱私權保護政策'); openPolicy(); return }
 
   const payload = {
@@ -227,6 +249,11 @@ async function submitRegister() {
 .form-label { font-weight: 700; margin-bottom: 6px; color: #000; }
 .form-input { border: 1px solid #000; padding: 8px 10px; font-size: 16px; color: #000; background: #fff; }
 .form-input:focus { outline: 2px solid #0057B8; }
+.form-input.is-invalid{ border-color:#d32f2f; outline:2px solid rgba(211,47,47,.2); }
+.field-error{ margin:6px 0 0; font-size:14px; color:#d32f2f; line-height:1.4; }
+
+/* 必填標記 */
+.required-mark{ color:#d32f2f; font-weight:700; }
 
 /* 條款區 */
 .agreement-wrap { margin-top: 32px; margin-bottom: 40px; font-size: 15px; color: #000; line-height: 1.6; }

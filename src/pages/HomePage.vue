@@ -101,12 +101,24 @@ import serviceIcon from '../assets/homepage/ServiceDescription-1.png'
 import instructionsIcon from '../assets/homepage/ApplicationInstructions-2.png'
 import processIcon from '../assets/homepage/ApplicationProcess-3.png'
 import bannerImg from '../assets/homepage/banner.png'   // 首頁主視覺 banner
+import { authState } from '@/stores/loginState.js'
 
 // =========================
 // 【JS 方法】前往申請頁
 // =========================
 const router = useRouter()
-function goApply() { router.push('/login') }
+function goApply() {
+  try {
+    const logged = authState.isLoggedIn || sessionStorage.getItem('fr:session') === '1' || !!(localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser'))
+    if (logged) {
+      router.push('/apply')
+    } else {
+      router.push({ name: 'login', query: { redirect: '/apply' } })
+    }
+  } catch {
+    router.push({ name: 'login', query: { redirect: '/apply' } })
+  }
+}
 </script>
 
 <style scoped>
