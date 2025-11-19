@@ -71,7 +71,7 @@
                           <div class="photo-box uploaded">
                             <img :src="photo.url" :alt="'照片' + (pidx+1)" class="photo-image" @error="handleImageError" />
                           </div>
-                          <div class="photo-label">照片 {{ pidx+1 }}</div>
+                          <!-- 移除顯示文字：照片 {{ pidx+1 }} -->
                         </div>
                       </div>
                     </template>
@@ -138,6 +138,7 @@ import { fetchStationDetail } from '@/api/stations.js'
 import { supabase } from '@/api/supabaseClient.js'
 import { authState } from '@/stores/loginState.js'
 import http from '@/api/http.js'
+import { useRouter } from 'vue-router'
 
 // =========================
 // 【響應式】查詢關鍵字、狀態、查詢結果
@@ -394,9 +395,12 @@ async function cancelCase(c){
   alert('此為前端示意，請串接取消 API')
 }
 
+const router = useRouter()
+
 function editCase(c){
   if(c.statusText!=='未審核'){alert('只有「未審核」狀態的案件才能編輯');return}
-  window.location.href=`/apply?edit=${c.caseId}`
+  // 使用 router push，避免在子目錄部署下路徑錯誤
+  router.push({ name: 'apply', query: { edit: c.caseId } })
 }
 
 function handleImageError(e){
