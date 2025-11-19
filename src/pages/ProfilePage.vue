@@ -9,55 +9,53 @@
       <form class="inner-card" @submit.prevent="saveProfile">
         <!-- 姓名欄位，v-model 綁定 edit.name，編輯模式可輸入 -->
         <div class="form-row">
-          <label class="form-label" for="name">姓名</label>
+          <label class="form-label" for="name">姓名 <span class="required-mark">（必填）</span></label>
           <input
-              id="name"
-              class="form-input"
-              type="text"
-              placeholder="請輸入姓名"
-              v-model="edit.name"
-              :disabled="!isEditing"
+            id="name"
+            :class="['form-input', { 'is-invalid': showRequiredErrors && !edit.name.trim() }]"
+            type="text"
+            placeholder="請輸入姓名"
+            v-model="edit.name"
+            :disabled="!isEditing"
           />
+          <p v-if="showRequiredErrors && !edit.name.trim()" class="field-error" role="alert">姓名為必填</p>
         </div>
 
         <!-- 電子郵件欄位，v-model 綁定 edit.email，編輯模式可輸入 -->
         <div class="form-row">
-          <label class="form-label" for="email">電子郵件</label>
+          <label class="form-label" for="email">電子郵件 <span class="required-mark">（必填）</span></label>
           <input
-              id="email"
-              class="form-input"
-              type="email"
-              placeholder="請輸入信箱"
-              v-model="edit.email"
-              :disabled="!isEditing"
+            id="email"
+            :class="['form-input', { 'is-invalid': (showRequiredErrors && !edit.email.trim()) || !!emailError }]"
+            type="email"
+            placeholder="請輸入信箱"
+            v-model="edit.email"
+            :disabled="!isEditing"
+            @input="onEmailInput"
           />
+          <p v-if="showRequiredErrors && !edit.email.trim()" class="field-error" role="alert">電子郵件為必填</p>
+          <p v-else-if="emailError" class="field-error" role="alert">{{ emailError }}</p>
         </div>
 
         <!-- 連絡電話欄位，v-model 綁定 edit.phone，編輯模式可輸入 -->
         <div class="form-row">
-          <label class="form-label" for="phone">連絡電話</label>
+          <label class="form-label" for="phone">連絡電話 <span class="required-mark">（必填）</span></label>
           <input
-              id="phone"
-              class="form-input"
-              type="tel"
-              placeholder="請輸入電話"
-              v-model="edit.phone"
-              :disabled="!isEditing"
+            id="phone"
+            :class="['form-input', { 'is-invalid': (showRequiredErrors && !edit.phone.trim()) || !!phoneError }]"
+            type="tel"
+            placeholder="請輸入電話"
+            v-model="edit.phone"
+            :disabled="!isEditing"
+            @input="onPhoneInput"
           />
+          <p v-if="showRequiredErrors && !edit.phone.trim()" class="field-error" role="alert">連絡電話為必填</p>
+          <p v-else-if="phoneError" class="field-error" role="alert">{{ phoneError }}</p>
         </div>
 
         <!-- 上方兩顆按鈕：編輯資料 / 刪除會員 -->
         <div class="btn-row-top">
-          <!-- 編輯資料：切換編輯/檢視模式 -->
-          <button
-              type="button"
-              class="btn-edit"
-              @click="toggleEdit"
-          >
-            {{ isEditing ? '取消編輯' : '編輯資料' }}
-          </button>
-
-          <!-- 刪除會員：清空狀態並導回註冊頁 -->
+          <!-- 刪除會員：清空狀態並導回註冊頁 (交換位置) -->
           <button
               type="button"
               class="btn-delete"
@@ -65,6 +63,14 @@
               :disabled="isDeleting"
           >
             刪除會員
+          </button>
+          <!-- 編輯資料：切換編輯/檢視模式 -->
+          <button
+              type="button"
+              class="btn-edit"
+              @click="toggleEdit"
+          >
+            {{ isEditing ? '取消編輯' : '編輯資料' }}
           </button>
         </div>
 
@@ -113,6 +119,11 @@ const edit = reactive({
   email: authState.userEmail || '',
   phone: authState.userPhone || '',
 })
+
+// 新增：驗證狀態
+const showRequiredErrors = ref(false)
+const emailError = ref('')
+const phoneError = ref('')
 
 // 抽出共用：以同一份 normalized user 載入並同步狀態
 async function fetchUser(userId){
@@ -186,15 +197,24 @@ function toggleEdit() {
   }
 }
 
+// 驗證格式
+function validateFormat(){
+  emailError.value=''; phoneError.value='';
+  // email 必填已在 submit 檢查，這裡僅格式
+  if(edit.email.trim() && !edit.email.includes('@')) emailError.value='信箱格式錯誤，需包含 @'
+  const digits = edit.phone.replace(/\D/g,'')
+  if(edit.phone.trim() && digits.length !== 10) phoneError.value='電話號碼需為 10 位數字'
+  return !emailError.value && !phoneError.value
+}
+
 // =========================
 // 【方法】儲存：把表單內容寫回登入狀態（使用 appUsers.js helper）
 // =========================
 async function saveProfile() {
   if (!isEditing.value) return
-  if (!edit.name.trim()) {
-    alert('姓名不可為空')
-    return
-  }
+  showRequiredErrors.value = true
+  if(!edit.name.trim() || !edit.email.trim() || !edit.phone.trim()) return
+  if(!validateFormat()) return
   // 取得 userId 的可靠來源
   let userId = authState.userId || null
   try {
@@ -286,6 +306,9 @@ async function deleteAccount() {
     isDeleting.value = false
   }
 }
+
+function onEmailInput(){ if(emailError.value) emailError.value=''; }
+function onPhoneInput(){ if(phoneError.value) phoneError.value=''; }
 </script>
 
 <style scoped>
@@ -432,6 +455,11 @@ async function deleteAccount() {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* 必填標示與錯誤提示 */
+.required-mark{ color:#d32f2f; font-weight:700; }
+.form-input.is-invalid{ border-color:#d32f2f; box-shadow:0 0 0 2px rgba(211,47,47,.15); }
+.field-error{ margin:4px 0 0; font-size:14px; color:#d32f2f; line-height:1.4; }
 
 /* ====== RWD ====== */
 @media (max-width: 768px) {

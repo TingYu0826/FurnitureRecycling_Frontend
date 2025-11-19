@@ -19,8 +19,8 @@
 
       <!-- 操作按鈕區塊 -->
       <div class="action-row">
-        <button class="primary-solid-btn" @click="goBack">返回上一步</button>
         <button class="primary-outline-btn" @click="cancelFlow">取消</button>
+        <button class="primary-solid-btn" @click="goHome">返回首頁</button>
       </div>
     </main>
 
@@ -70,7 +70,7 @@ const handleLineLogin = () => { void goLineLogin() }
 // =========================
 // 【方法/事件處理】返回首頁
 // =========================
-function goBack() { router.push('/') }
+function goHome() { router.push('/') }
 // =========================
 // 【方法/事件處理】取消流程
 // =========================

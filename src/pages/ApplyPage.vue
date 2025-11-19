@@ -140,7 +140,9 @@
                     :class="{ 'group-invalid': !!errors.photosByItem[item.itemId] }"
                 >
                   <h4 class="upload-section-title">
-                    {{ item.itemName }} ({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})
+                    <span class="upload-section-name">{{ item.itemName }}</span>
+                    <span class="upload-section-qty">({{ stateByItemId[item.itemId].qty }} {{ item.type === '床架' ? '個' : '張' }})</span>
+                    <button type="button" class="item-reset-inline-btn" @click="clearItem(item.itemId)">清除此家具</button>
                   </h4>
 
                   <div class="upload-field">
@@ -161,7 +163,7 @@
                           accept="image/jpeg,image/jpg,image/png"
                       />
                       <button type="button" class="btn-choose-file" @click="triggerFileInput(item.itemId)">
-                        選擇照片（可多選）
+                        {{ (stateByItemId[item.itemId]?.qty || 0) > 1 ? '選擇圖片(可多選)' : '選擇圖片' }}
                       </button>
                     </div>
 
@@ -183,6 +185,8 @@
                         <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
+
+                    <!-- 新增：清除這個家具項目的數量與檔案 -->
                   </div>
 
                   <p v-if="errors.photosByItem[item.itemId]" class="field-error" role="alert">
@@ -219,8 +223,10 @@
               <div class="added-list-box">
                 <div v-if="addedItems.length === 0" class="empty-text">尚未添加任何項目</div>
                 <ul v-else class="added-list-ul">
-                  <li v-for="(it, i) in addedItems" :key="i" class="added-item-row">
-                    <div class="added-item-text">{{ it.catalogItem.type }}：{{ it.qtySummary }}</div>
+                  <li v-for="(it, i) in addedItemsDisplay" :key="i" class="added-item-row">
+                    <div :class="['added-item-text', { indented: !it.showType }]">
+                      <template v-if="it.showType">{{ it.catalogItem.type }}：</template>{{ it.qtySummary }}
+                    </div>
                     <button class="added-remove-btn" type="button" @click="removeItem(i)">刪除</button>
                   </li>
                 </ul>
@@ -231,8 +237,8 @@
 
         <!-- 底部操作 -->
         <div class="action-row bottom-action-row">
-          <button class="primary-solid-btn" type="button" @click="goBack">返回上一步</button>
-          <button class="primary-outline-btn" type="button" @click="resetForm">重新填寫</button>
+          <button class="primary-outline-btn" type="button" @click="cancelForm">取消填寫</button>
+          <button class="primary-solid-btn" type="button" @click="resetForm">重新填寫</button>
         </div>
 
         <!-- 提交 -->
@@ -481,26 +487,32 @@ const totalPhotoCount = computed(() =>
 // 【響應式】將各 item 的數量聚合成「已選清單」供使用者檢查
 // =========================
 const addedItems = ref([])
-// 【方法/事件處理】彙整已選家具
+// 【方法/事件處理】彙整已選家具（只追加新項目，不覆蓋）
 function addItem() {
-  const temp = []
+  // 允許重複加入：每次按下都 snapshot 目前所有 qty>0 的項目並追加
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
-    if (s && s.qty > 0) {
-      const unit = item.type === '床架' ? '個' : '張'
-      temp.push({ type: item.type, text: `${item.itemName} x ${s.qty} ${unit}` })
-    }
+    if (!s || s.qty <= 0) continue
+    const unit = item.type === '床架' ? '個' : '張'
+    addedItems.value.push({
+      itemId: item.itemId,
+      catalogItem: { type: item.type },
+      qtySummary: `${item.itemName} x ${s.qty} ${unit}`
+    })
   }
-  const grouped = {}
-  for (const t of temp) {
-    if (!grouped[t.type]) grouped[t.type] = []
-    grouped[t.type].push(t.text)
-  }
-  addedItems.value = Object.entries(grouped).map(([type, arr]) => ({
-    catalogItem: { type },
-    qtySummary: arr.join('，')
-  }))
 }
+// 分組顯示：同類型第一筆顯示類型，其後同類型行僅縮排顯示內容
+const addedItemsDisplay = computed(() => {
+  const result = []
+  const seen = new Set()
+  for (const it of addedItems.value) {
+    const type = it.catalogItem.type
+    const showType = !seen.has(type)
+    if (showType) seen.add(type)
+    result.push({ ...it, showType })
+  }
+  return result
+})
 const itemSummaryText = computed(() => {
   if (!addedItems.value.length) return ''
   return addedItems.value.map(it => `${it.catalogItem.type}：${it.qtySummary}`).join('；')
@@ -514,13 +526,29 @@ function decQty(itemId) {
   const s = ensureItemState(itemId)
   if (s.qty > 0) {
     s.qty--
-    // 若減少數量，裁掉多餘的已上傳清單，避免「需上傳張數 < 已上傳」的矛盾
     if (s.fileNames.length > s.qty) {
       s.fileNames = s.fileNames.slice(0, s.qty)
       s.previewUrls = s.previewUrls.slice(0, s.qty)
       s.filePaths = s.filePaths ? s.filePaths.slice(0, s.qty) : []
     }
   }
+}
+// 新增：清除單一家具（數量歸零＋清空檔案＋移除快照）
+function clearItem(itemId){
+  const s = stateByItemId[itemId]
+  if(!s) return
+  // 若之前有錯誤提示移除
+  if(errors.photosByItem[itemId]) delete errors.photosByItem[itemId]
+  // 釋放所有預覽 URL
+  try { s.previewUrls.forEach(u=>{ try{ URL.revokeObjectURL(u) }catch{} }) } catch {}
+  s.qty = 0
+  s.fileNames = []
+  s.previewUrls = []
+  s.filePaths = []
+  s.pendingFiles = []
+  s.remoteUrls = []
+  // 從已選家具快照列表移除所有同 itemId 的行
+  addedItems.value = addedItems.value.filter(it => it.itemId !== itemId)
 }
 
 /* =========================
@@ -714,9 +742,10 @@ async function submitApplication() {
 }
 
 /** 返回上一頁前保存草稿，確保回來仍在 */
-function goBack() {
-  saveDraft()
-  window.history.back()
+function cancelForm(){
+  try { clearDraft() } catch {}
+  // 不保存草稿直接導向首頁
+  router.push('/')
 }
 
 /** 重新填寫：清畫面＋清本機草稿 */
@@ -863,7 +892,7 @@ onMounted(async () => {
     loadDraft()
   } catch (e) {
     console.error('初始化失敗', e)
-    alert('初始化失敗，請重新整理或稍後再試')
+    alert('初始化失敗，請��新整理或稍後再試')
   }
 })
 
@@ -1144,8 +1173,12 @@ window.addEventListener('beforeunload', saveDraft)
 .upload-hint-desc{ color:#000; }
 .upload-field{ font-size:14px; color:#000; line-height:1.5; margin-bottom:16px; }
 .upload-note{ margin-bottom:8px; font-weight:700; color:#000; }
-.upload-row{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.upload-row{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px; }
 .file-input{ max-width:220px; font-size:14px; }
+
+/* 新增：檔案預覽容器與項目 */
+.preview-files{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.preview-file-item{ display:flex; gap:16px; }
 
 .btn-choose-file{
   background:#0057B8; border:1px solid #0057B8; border-radius:6px;
@@ -1154,7 +1187,7 @@ window.addEventListener('beforeunload', saveDraft)
 }
 .btn-choose-file:hover{ filter:brightness(1.08); }
 
-.preview-file-name{ margin-top:8px; font-size:14px; color:#000; }
+.preview-file-name{ margin-top:8px; font-size:16px;  color:#000; }
 .link-preview{ color:#0066cc; text-decoration:underline; cursor:pointer; }
 .link-preview:hover{ color:#004080; }
 
@@ -1174,6 +1207,7 @@ window.addEventListener('beforeunload', saveDraft)
 .added-list-ul{ list-style:none; padding:0; margin:0; text-align:left; }
 .added-item-row{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #ddd; padding:8px 0; font-size:15px; color:#000; }
 .added-item-text{ flex:1; padding-right:12px; word-break:break-word; }
+.added-item-text.indented{ padding-left:2.6em; position:relative; }
 
 /* === 刪除 === */
 .added-remove-btn,.remove-file-btn{
@@ -1231,4 +1265,12 @@ window.addEventListener('beforeunload', saveDraft)
   font-size: 16px;
 }
 .current-user-name{ font-weight: 700; color:#0057B8; }
+
+.item-actions-row{ /* removed */ display:none; }
+.item-reset-btn{ /* removed legacy btn style */ display:none; }
+.item-reset-inline-btn{ margin-left:12px; background:#fff; border:1px solid #dc3545; color:#dc3545; border-radius:4px; padding:4px 10px; font-size:14px; cursor:pointer; line-height:1.2; }
+.item-reset-inline-btn:hover{ background:#dc3545; color:#fff; }
+.upload-section-title{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:16px; margin:0 0 12px; }
+.upload-section-name{ font-weight:700; }
+.upload-section-qty{ font-weight:500; color:#000; }
 </style>
