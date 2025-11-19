@@ -276,7 +276,7 @@ import listIcon from '../assets/applicationpage/list.png'
 // =========================
 // 【API 匯入】後端 API 與外部服務
 // =========================
-import { createApplication } from '@/api/applications.js' // 送出申請單
+import { createApplication, getApplicationById } from '@/api/applications.js' // 送出申請單
 import * as publicLookup from '@/api/publicLookup.js'     // 取得站點、家具清單
 import { fetchStationDetail } from '@/api/stations.js'     // 取得站點詳細
 import { uploadFile, isValidImageFile } from '@/utils/upload.js'
@@ -692,7 +692,8 @@ async function submitApplication() {
     totalItems: totalItemsCount,
     suggestedVehicle: 'FLATBED',
     status: 'SUBMITTED',
-    items
+    items,
+    ...(isEditMode.value ? { originalApplicationId: editingApplicationId.value } : {})
   }
   try {
     const data = await createApplication(payload)
@@ -876,6 +877,160 @@ watch(form, scheduleSaveDraft, { deep: true })
 watch(stateByItemId, scheduleSaveDraft, { deep: true })
 watch(addedItems, scheduleSaveDraft, { deep: true })
 watch(currentType, scheduleSaveDraft)
+
+// 分頁關閉或重新整理前，保險存一次
+window.addEventListener('beforeunload', saveDraft)
+
+// 編輯模式相關
+const isEditMode = ref(false)
+const editingApplicationId = ref('')
+// 載入編輯資料
+async function loadForEdit(appId){
+  try {
+    const data = await getApplicationById(appId)
+    if (!data || !data.applicationId) return
+    isEditMode.value = true
+    editingApplicationId.value = data.applicationId
+    form.stationId = data.stationId || ''
+    form.requestDate = data.requestedDate || ''
+    if (!furnitureList.value.length) {
+      let retries=0; while(!furnitureList.value.length && retries<10){ await new Promise(r=>setTimeout(r,150)); retries++ }
+    }
+    const rawItems = Array.isArray(data.items)?data.items:[]
+    for(const it of rawItems){
+      const key = it.furnitureItemId || it.itemId || it.id
+      if(!key) continue
+      const s = ensureItemState(key)
+      s.qty = it.quantity || 0
+      const photos = Array.isArray(it.photos)?it.photos:[]
+      s.remoteUrls = photos.slice()
+      s.pendingFiles = []
+      s.fileNames = photos.map(p=> (p.split('/').pop()||'photo'))
+      s.previewUrls.forEach(u=>{ try{ URL.revokeObjectURL(u) }catch{} })
+      s.previewUrls = photos.slice()
+    }
+    addItem()
+    if(form.stationId && !form.address) onStationChange()
+  } catch(e){ console.warn('loadForEdit failed', e) }
+}
+
+// 掛載時檢查是否有 edit= 的參數，有則載入該申請單資料
+onMounted(async () => {
+  // 移除重複與錯誤插入的第二個 onMounted 區塊，整合 editId 載入到第一個 onMounted 成功後段
+  // ...existing code onMounted definition remains above...
+
+  // 掛載時檢查是否有 edit= 的參數，有則載入該申請單資料
+  try {
+    const editId = route.query.edit
+    if (editId) loadForEdit(editId)
+  } catch (e) {
+    // noop
+  }
+
+  // ✅ 溫和登入還原：優先使用 authState，其次 localStorage，再次 URL query.userId
+  let uid = authState.userId
+
+  // ② 嘗試從 localStorage 回復
+  if (!uid) {
+    try {
+      const raw = localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser')
+      if (raw) {
+        const u = JSON.parse(raw)
+        uid = u?.userId
+        if (uid) {
+          if (typeof authState.setCurrentUser === 'function') {
+            authState.setCurrentUser(u)
+          } else {
+            authState.userId = uid
+            authState.userName = u.fullName || u.name || u.displayName || u.userName || ''
+            authState.userEmail = u.email || ''
+            authState.userPhone = u.phone || ''
+          }
+          authState.isLoggedIn = true
+          try { sessionStorage.setItem('fr:session', '1') } catch {}
+        }
+      }
+    } catch { /* ignore */ }
+  }
+
+  // ③ 最後再看 URL 上是否帶 userId（從 LINE/後端導回）
+  if (!uid) {
+    const qId = route.query?.userId
+    if (qId) {
+      uid = qId
+      authState.userId = qId
+      authState.isLoggedIn = true
+      try {
+        sessionStorage.setItem('fr:session', '1')
+        localStorage.setItem('fr:currentUser', JSON.stringify({ userId: qId }))
+      } catch {}
+    }
+  }
+
+  // ④ 真的補不起來才擋掉
+  if (!uid) {
+    alert('尚未登入，請先登入再申請')
+    router.push({ name: 'login', query: { redirect: '/apply' } })
+    return
+  }
+
+  // 確認表單中也有 userId
+  form.userId = uid
+
+  // 初始化站點清單與家具品項清單
+  try {
+    // 串接 API：平行取得站點與家具清單
+    const [resStations, resFurniture] = await Promise.all([
+      publicLookup.fetchStations(),
+      publicLookup.fetchFurnitureItems()
+    ])
+    // 正規化站點清單，確保有 value/label/address 可用於顯示「名稱（地址）」
+    const rawStations = resStations.data || []
+    stationOptions.value = rawStations.map((s) => ({
+      value: s?.value ?? s?.stationId ?? s?.id ?? s?.code ?? String(s),
+      label: s?.label ?? s?.name ?? s?.stationName ?? s?.title ?? String(s),
+      address: s?.address ?? s?.location ?? s?.addr ?? s?.addressText ?? ''
+    }))
+
+    // 進一步補齊沒有 address 的站點（逐一打明細 API）
+    const needDetail = stationOptions.value.filter(o => o.value && !o.address)
+    if (needDetail.length > 0) {
+      try {
+        await Promise.all(needDetail.map(async (o) => {
+          try {
+            const res = await fetchStationDetail(o.value)
+            o.address = res?.data?.address || res?.data?.location || res?.data?.addr || res?.data?.addressText || ''
+          } catch {}
+        }))
+      } catch {}
+    }
+
+    furnitureList.value = resFurniture.data || []
+
+    // 設定預設分頁（第一個類型）
+    const types = Object.keys(
+        furnitureList.value.reduce((acc, f) => { acc[f.type] = true; return acc }, {})
+    )
+    currentType.value = types[0] || ''
+
+    // 清單就緒後再嘗試載入草稿，避免還原時找不到 item
+    loadDraft()
+  } catch (e) {
+    console.error('初始化失敗', e)
+    alert('初始化失敗，請重新整理或稍後再試')
+  }
+})
+
+// 自動儲存：使用者停止輸入 400ms 後寫入草稿
+// let draftTimer = null
+// function scheduleSaveDraft() {
+//   clearTimeout(draftTimer)
+//   draftTimer = setTimeout(saveDraft, 400)
+// }
+// watch(form, scheduleSaveDraft, { deep: true })
+// watch(stateByItemId, scheduleSaveDraft, { deep: true })
+// watch(addedItems, scheduleSaveDraft, { deep: true })
+// watch(currentType, scheduleSaveDraft)
 
 // 分頁關閉或重新整理前，保險存一次
 window.addEventListener('beforeunload', saveDraft)
