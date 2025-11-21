@@ -175,7 +175,7 @@ function cancelFlow() { router.push('/') }
   color:#fff; font-size:18px; font-weight:500;
 }
 .btn-choose-file{
-  width:100%; background:#1b43a6; border:none; border-radius:6px;
+  width:100%; background: #0057b8; border:none; border-radius:6px;
   padding:12px 16px; color:#fff; font-size:16px; font-weight:500;
 }
 
@@ -207,8 +207,8 @@ function cancelFlow() { router.push('/') }
   min-width:200px; border-radius:6px; font-size:16px; font-weight:500;
   line-height:46px; cursor:pointer; max-width:100%;
 }
-.primary-solid-btn{ background:#1b43a6; color:#fff; border:1px solid #1b43a6; }
-.primary-outline-btn{ background:#fff; color:#1b43a6; border:1px solid #1b43a6; }
+.primary-solid-btn{ background: #0057b8; color:#fff; border:1px solid #0057b8; }
+.primary-outline-btn{ background:#fff; color: #0057b8; border:1px solid #0057b8; }
 
 /* === ScrollTopButton 固定 === */
 .login-page-layout > :last-child {

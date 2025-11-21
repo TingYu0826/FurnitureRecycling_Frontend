@@ -2,7 +2,11 @@
   <div class="home">
     <!-- hero：改成 banner 圖片，首頁主視覺區塊 -->
     <section class="hero">
-      <img class="hero-banner" :src="bannerImg" alt="大型廢棄家具清運線上申請 Banner" />
+      <img
+          class="hero-banner"
+          :src="bannerImg"
+          alt="大型廢棄家具清運線上申請 Banner"
+      />
       <!-- 若要點擊整張 banner 前往申請，把上面 img 換成 RouterLink 包起來 -->
       <!--
       <RouterLink to="/apply">
@@ -19,10 +23,11 @@
         <span class="section-header-arrow">▸</span>
       </div>
       <div class="section-body">
-        <!-- 服務說明內容，靜態文字 -->
         <p>親愛的市民大家好：</p>
         <p>預約登記案件者，清潔隊受件後會派員到定點清運。</p>
-        <p>有受件清運的市民，請務必將大型家具拿去定點回收區，清潔隊將會在預約的時間到現場清運。</p>
+        <p>
+          有受件清運的市民，請務必將大型家具拿去定點回收區，清潔隊將會在預約的時間到現場清運。
+        </p>
         <p>相關問題請洽清潔隊電話 04-332-2101</p>
         <p>申請資料請務必填寫，並填寫正確資料，否則一律不受理。</p>
       </div>
@@ -36,41 +41,94 @@
         <span class="section-header-arrow">▸</span>
       </div>
       <div class="section-body">
-        <!-- 申請須知內容，靜態條列 -->
         <ol class="numbered-list">
-          <li>因各區清潔隊收運量能不同，案件受理後將依簡訊或以員工通知確認。</li>
-          <li>清運物品的清運時間，簡訊通知受理，並依指定預約時間將物品移出，以免影響市容環境。</li>
-          <li>當地清潔隊未提供到府搬運服務，請自行搬至預約申請的社區定點回收地點；含鏡子玻璃者請先處理後丟垃圾車。</li>
+          <li>
+            因各區清潔隊收運量能不同，案件受理後將依簡訊或以員工通知確認。
+          </li>
+          <li>
+            清運物品的預約清運時間，簡訊通知受理，並依指定預約時間將物品移出，以免影響市容環境。
+          </li>
+          <li>
+            當地清潔隊未提供到府搬運服務，市民請自行搬至預約申請的社區定點回收地點；含鏡子玻璃者請先處理後丟垃圾車。
+          </li>
         </ol>
       </div>
     </section>
 
-    <!-- 區塊：申辦流程 -->
+    <!-- 區塊：申辦流程（改成三張卡片＋箭頭，如設計稿） -->
     <section class="section-block">
       <div class="section-header-row">
         <img class="section-header-icon" :src="processIcon" alt="申辦流程" />
         <span class="section-header-title">申辦流程</span>
         <span class="section-header-arrow">▸</span>
       </div>
-      <div class="section-body">
-        <!-- 申辦流程步驟，靜態條列 -->
-        <ol class="step-list">
-          <li class="step-item">
-            <div class="step-circle">1</div>
-            <div class="step-text">申請平台的會員，填寫個人資料註冊。</div>
-          </li>
-          <li class="step-item">
-            <div class="step-circle">2</div>
-            <div class="step-text">填寫清運申請內容後送出，等待審核。</div>
-          </li>
-          <li class="step-item">
-            <div class="step-circle">3</div>
-            <div class="step-text">
-              至案件查詢查看處理狀態。<br />
-              (1) 尚未審核時可編輯或取消申請。
+
+      <!-- 專用容器，樣式與前兩個區塊不同，所以不用 section-body -->
+      <div class="process-body">
+        <div class="process-cards">
+          <!-- Step 1：登入 / 註冊 -->
+          <div class="process-card">
+            <div class="process-step-badge">1</div>
+
+            <div class="process-icon-circle">
+              <img
+                  :src="stepLoginIcon"
+                  alt="登入註冊圖示"
+                  class="process-icon"
+              />
             </div>
-          </li>
-        </ol>
+
+            <h3 class="process-card-title">登入/註冊</h3>
+            <p class="process-card-text">
+              申請登入/註冊平台的會員，填寫基本資料。
+            </p>
+          </div>
+
+          <!-- 箭頭：卡片之間的流程箭頭 -->
+          <div class="process-arrow">›</div>
+
+          <!-- Step 2：填寫資料 -->
+          <div class="process-card">
+            <div class="process-step-badge">2</div>
+
+            <div class="process-icon-circle">
+              <img
+                  :src="stepInfoIcon"
+                  alt="填寫資料圖示"
+                  class="process-icon"
+              />
+            </div>
+
+            <h3 class="process-card-title">填寫資料</h3>
+            <p class="process-card-text">
+              填寫清運申請內容後，並送出申請，等待案件進行審核。
+            </p>
+
+
+          </div>
+
+          <!-- 箭頭 -->
+          <div class="process-arrow">›</div>
+
+          <!-- Step 3：安排清運 -->
+          <div class="process-card">
+            <div class="process-step-badge">3</div>
+
+            <div class="process-icon-circle">
+              <img
+                  :src="stepCleaningIcon"
+                  alt="安排清運圖示"
+                  class="process-icon process-icon--cleaning"
+              />
+            </div>
+
+            <h3 class="process-card-title">安排清運</h3>
+            <ol class="process-card-list">
+              <li>未審核階段:可修改或取消申請。</li>
+              <li>審核通過:案件進入派車清運流程。</li>
+            </ol>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -85,22 +143,29 @@
 </template>
 
 <script setup>
-
 // =========================
 // 【Vue Router】路由工具（JS 方法）
 // =========================
 import { useRouter } from 'vue-router'
+
 // =========================
 // 【共用元件】回頂按鈕（元件）
 // =========================
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
+
 // =========================
 // 【靜態資源】首頁用圖片（靜態資源）
 // =========================
 import serviceIcon from '../assets/homepage/ServiceDescription-1.png'
 import instructionsIcon from '../assets/homepage/ApplicationInstructions-2.png'
 import processIcon from '../assets/homepage/ApplicationProcess-3.png'
-import bannerImg from '../assets/homepage/banner.png'   // 首頁主視覺 banner
+import bannerImg from '../assets/homepage/banner.png' // 首頁主視覺 banner
+
+// 申辦流程三張卡片的圖示
+import stepLoginIcon from '../assets/homepage/login.png'
+import stepInfoIcon from '../assets/homepage/information.png'
+import stepCleaningIcon from '../assets/homepage/cleaning.png'
+
 import { authState } from '@/stores/loginState.js'
 
 // =========================
@@ -109,7 +174,14 @@ import { authState } from '@/stores/loginState.js'
 const router = useRouter()
 function goApply() {
   try {
-    const logged = authState.isLoggedIn || sessionStorage.getItem('fr:session') === '1' || !!(localStorage.getItem('fr:currentUser') || localStorage.getItem('currentUser'))
+    const logged =
+        authState.isLoggedIn ||
+        sessionStorage.getItem('fr:session') === '1' ||
+        !!(
+            localStorage.getItem('fr:currentUser') ||
+            localStorage.getItem('currentUser')
+        )
+
     if (logged) {
       router.push('/apply')
     } else {
@@ -124,73 +196,386 @@ function goApply() {
 <style scoped>
 .home {
   background: #ffffff;
-  font-family: "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-family: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont,
+  Arial, sans-serif;
   color: #1a1a1a;
   line-height: 1.5;
-  padding-top: 40px;   /* navbar fixed */
+  padding-top: 40px; /* navbar fixed */
   padding-bottom: 7px;
 }
 
 /* ===== hero：改為圖片容器 ===== */
-.hero{
+.hero {
   margin: 0 20px 32px;
   border-radius: 22px;
-  overflow: hidden;          /* 確保圓角作用在圖片 */
-  background: #f5f7fb;       /* 圖片未載入時的底色 */
+  overflow: hidden; /* 確保圓角作用在圖片 */
+  background: #f5f7fb; /* 圖片未載入時的底色 */
 }
-.hero-banner{
-  display:block;
-  width:100%;
-  height:auto;               /* 保持原圖比例 */
-  /* 若想固定比例可改用：height: 280px; object-fit: cover; */
-  border-radius: 22px; /* 與外層圓角一致 */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.100); /* ← 陰影 */
+.hero-banner {
+  display: block;
+  width: 100%;
+  height: auto; /* 保持原圖比例 */
+  border-radius: 22px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-/* ===== 其餘樣式維持 ===== */
-.section-block { margin: 0 20px 32px; }
-.section-header-row { display:flex; align-items:center; flex-wrap:nowrap; font-weight:700; line-height:1.4; margin-bottom:12px; }
-.section-header-icon { width:32px; height:32px; object-fit:contain; margin-right:8px; }
-.section-header-title { color:#0057B8; font-size:28px; font-weight:700; display:flex; align-items:center; }
-.section-header-arrow { color:#E67A00; font-size:20px; font-weight:700; line-height:1; margin-left:8px; }
-.section-body { background:#EAF3FF; border-radius:8px; padding:24px 28px 24px 36px; font-size:16px; line-height:1.8; color:#1a1a1a; font-weight:500; }
-.section-body p { margin:0 0 16px; }
-.section-body p:last-child { margin-bottom:0; }
+/* ===== 共用區塊標題樣式 ===== */
+.section-block {
+  margin: 0 20px 32px;
+}
+.section-header-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.section-header-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  margin-right: 8px;
+}
+.section-header-title {
+  color: #0057b8;
+  font-size: 28px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+}
+.section-header-arrow {
+  color: #e67a00;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  margin-left: 8px;
+}
 
-.numbered-list { margin:0; padding-left:24px; font-size:16px; line-height:1.7; color:#1a1a1a; font-weight:500; }
-.numbered-list li { margin-bottom:12px; }
+.section-body {
+  background: #eaf3ff;
+  border-radius: 22px;
+  padding: 24px 28px 24px 36px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+.section-body p {
+  margin: 0 0 16px;
+}
+.section-body p:last-child {
+  margin-bottom: 0;
+}
 
-.step-list { margin:0; padding:0; list-style:none; }
-.step-item { display:flex; align-items:flex-start; margin-bottom:16px; }
-.step-circle { background:#E67A00; color:#fff; font-weight:700; font-size:14px; width:28px; height:28px; border-radius:50%; display:flex; justify-content:center; align-items:center; margin-right:12px; position:relative; }
-.step-circle::after { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); width:2px; height:24px; background-color:#E67A00; }
-.step-item:last-child .step-circle::after { display:none; }
-.step-text { font-size:16px; line-height:1.7; color:#1a1a1a; font-weight:500; }
+.numbered-list {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+.numbered-list li {
+  margin-bottom: 12px;
+}
 
-.cta-area { display:flex; justify-content:center; margin:40px 0 4px; }
-.cta-btn { background:#0057B8; color:#fff; font-size:16px; font-weight:600; padding:16px 60px; border-radius:6px; border:none; cursor:pointer; min-width:220px; }
-.cta-btn:hover { background:#0057B8; }
+/* ===== 申辦流程三卡片樣式 ===== */
+.process-body {
+  padding-top: 8px;
+}
+.process-cards {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 24px;
+}
 
-/* RWD */
+.process-card {
+  position: relative;
+  flex: 1 1 0;
+  background: #eaf3ff;
+  border-radius: 22px;
+  padding: 28px 24px 24px;  /* 底部 padding 稍微加大一點 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  height: auto;      /* 高度交給內容撐開 */
+  min-height: 260px; /* 保持原本大約的視覺高度 */
+  overflow: visible; /* 確保不會裁掉超出的內容 */
+}
+
+
+/* 橘色編號圓圈 */
+.process-step-badge {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 40px;
+  aspect-ratio: 1 / 1;   /* 保證永遠是正圓 */
+  border-radius: 50%;
+  background: #ff8a00;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 白色圖示圓圈 */
+.process-icon-circle {
+  width: 150px;
+  aspect-ratio: 1 / 1;   /* 保證永遠是正圓 */
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+/* icon 本體（避免被拉扁） */
+.process-icon {
+  max-width: 95px;
+  max-height: 95px;
+  object-fit: contain;
+}
+
+.process-icon--cleaning {
+  max-width: 120px;
+  max-height: 120px;
+}
+
+/* 卡片文字 */
+.process-card-title {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+.process-card-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+.process-card-list {
+  margin: 0;
+  padding-left: 0;
+  list-style-position: inside;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.8;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+/* 卡片之間的藍色箭頭 */
+.process-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+  font-weight: 700;
+  color: #0057b8;
+  flex: 0 0 auto;
+}
+
+/* 行動按鈕 */
+.cta-area {
+  display: flex;
+  justify-content: center;
+  margin: 40px 0 4px;
+}
+.cta-btn {
+  background: #0057b8;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 16px 60px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  min-width: 220px;
+}
+.cta-btn:hover {
+  background: #0057b8;
+}
+
+/* ===== RWD：1024px（平板橫向 / 中等尺寸） ===== */
+@media (max-width: 1024px) {
+  .home {
+    padding-top: 20px; /* slightly reduce top padding for tablet */
+    padding-bottom: 12px;
+  }
+
+  .hero {
+    margin: 0 18px 28px;
+    border-radius: 20px;
+  }
+
+  .section-block {
+    margin: 0 18px 28px;
+  }
+
+  .section-header-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .section-header-title {
+    font-size: 26px;
+  }
+
+  .section-header-arrow {
+    font-size: 19px;
+  }
+
+  .section-body {
+    padding: 22px 26px;
+    font-size: 15.5px;
+  }
+
+  .numbered-list {
+    font-size: 15.5px;
+    padding-left: 22px;
+  }
+
+  /* 申辦流程（中等尺寸） */
+  .process-cards {
+    gap: 20px;
+  }
+
+  .process-card {
+    height: auto;
+    min-height: 260px;   /* 或你想要的最小高度 */
+  }
+
+  .process-icon-circle {
+    width: 140px; /* 介於桌面與小平板之間 */
+  }
+
+  .process-icon {
+    max-width: 90px;
+    max-height: 90px;
+  }
+
+  .process-icon--cleaning {
+    max-width: 110px;
+    max-height: 110px;
+  }
+
+  .process-arrow {
+    font-size: 52px;
+  }
+
+  /* 行動按鈕調整 */
+  .cta-btn {
+    padding: 15px 50px;
+    min-width: 200px;
+  }
+}
+
+/* ===== RWD：平板以下 ===== */
 @media (max-width: 768px) {
-  .home { padding-top: 10px; padding-bottom: 10px; }
-  .hero { margin: 0 16px 24px; }
-  .section-block { margin: 0 16px 24px; }
-  .section-header-icon { width:28px; height:28px; }
-  .section-header-title { font-size:24px; }
-  .section-header-arrow { font-size:18px; }
-  .section-body { padding:20px 24px; font-size:15px; }
-  .numbered-list { font-size:15px; padding-left:20px; }
-  .step-circle { width:24px; height:24px; font-size:12px; }
-  .step-text { font-size:15px; }
-  .cta-btn { padding:14px 40px; min-width:180px; }
+  .home {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .hero {
+    margin: 0 16px 24px;
+  }
+  .section-block {
+    margin: 0 16px 24px;
+  }
+  .section-header-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .section-header-title {
+    font-size: 24px;
+  }
+  .section-header-arrow {
+    font-size: 18px;
+  }
+  .section-body {
+    padding: 20px 24px;
+    font-size: 15px;
+  }
+  .numbered-list {
+    font-size: 15px;
+    padding-left: 20px;
+  }
+
+  /* 申辦流程：改為直式排列 */
+  .process-cards {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .process-card {
+    align-items: center;
+    text-align: center;
+  }
+  .process-card-list {
+    text-align: left;
+  }
+
+  /* 垂直箭頭放大一點 */
+  .process-arrow {
+    transform: rotate(90deg);
+    font-size: 44px;
+  }
+
+  .cta-btn {
+    padding: 14px 40px;
+    min-width: 180px;
+  }
+
+  /* 平板版 icon 圓圈與圖片大小 */
+  .process-icon-circle {
+    width: 130px;          /* 高度由 aspect-ratio 自動算 */
+  }
+  .process-icon {
+    max-width: 85px;
+    max-height: 85px;
+  }
+  .process-icon--cleaning {
+    max-width: 105px;
+    max-height: 105px;
+  }
 }
 
+/* ===== RWD：手機 ===== */
 @media (max-width: 480px) {
-  .step-circle { width:24px; height:24px; font-size:12px; margin-right:10px; flex-shrink:0; }
-  .step-circle::after { height:36px; width:2px; top:28px; }
-  .step-item:last-child .step-circle::after { display:none; }
-  .step-text { font-size:14px; flex:1; }
-  .step-item { align-items:flex-start; margin-bottom:20px; }
+  /* 手機版 icon 圓圈與圖片大小 */
+  .process-icon-circle {
+    width: 100px;
+  }
+  .process-icon {
+    max-width: 65px;
+    max-height: 65px;
+  }
+  .process-icon--cleaning {
+    max-width: 80px;
+    max-height: 80px;
+  }
+
+  .process-card-title {
+    font-size: 18px;
+  }
+  .process-card-text,
+  .process-card-list {
+    font-size: 14px;
+  }
+
+  /* 手機再略縮一點藍色箭頭，但不要太小 */
+  .process-arrow {
+    font-size: 40px;
+  }
 }
 </style>

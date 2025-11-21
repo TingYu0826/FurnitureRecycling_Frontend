@@ -3,6 +3,9 @@
   <div class="layout-wrapper">
     <!-- 導覽列：依登入狀態切換顯示不同元件（NavbarUser/已登入、NavbarGuest/未登入） -->
     <component :is="authState.isLoggedIn ? NavbarUser : NavbarGuest" />
+    <!--    沒帳號已登入的方式-->
+<!--        <component :is="NavbarUser" />-->
+
 
     <!-- 主要內容區，RouterView 會根據路由顯示對應頁面 -->
     <main class="page-body">
