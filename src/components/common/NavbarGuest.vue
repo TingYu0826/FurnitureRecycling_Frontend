@@ -2,11 +2,15 @@
   <!-- 導覽列區塊，訪客（未登入）專用 -->
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 左邊 LOGO 與標題，點擊回首頁 -->
-      <RouterLink to="/" class="logo-link">
-        <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
-        <span class="logo-text">家具回收通</span>
-      </RouterLink>
+      <!-- 品牌群組：Logo + AI 檢測連結 -->
+      <div class="brand-group">
+        <!-- 左邊 LOGO 與標題，點擊回首頁 -->
+        <RouterLink to="/" class="logo-link">
+          <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
+          <span class="logo-text">家具回收通</span>
+        </RouterLink>
+        <RouterLink to="/ai-consult" class="ai-consult-link" @click="closeMenu">AI檢測可回收家具類型</RouterLink>
+      </div>
 
       <!-- 漢堡按鈕（手機展開選單用，受 isMenuOpen 響應式資料控制） -->
       <button class="hamburger" @click="toggleMenu" :class="{ active: isMenuOpen }">
@@ -76,6 +80,14 @@ const closeMenu = () => (isMenuOpen.value = false)
   box-sizing: border-box;
 }
 
+/* 品牌群組：Logo + AI 檢測連結 */
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
 /* 左側 LOGO 區（品牌） */
 .logo-link {
   display: flex;
@@ -132,9 +144,16 @@ const closeMenu = () => (isMenuOpen.value = false)
 /* 分隔線 */
 .divider-line { border-top: 1px solid #1a1a1a20; margin: 16px 20px 0; height: 0; }
 
+/* AI Consult Link */
+.ai-consult-link {
+  font-size:14px; font-weight:600; color:#E67A00; text-decoration:none; padding:6px 10px; border:1px solid #E67A00; border-radius:6px; white-space:nowrap;
+}
+.ai-consult-link:hover { background:#E67A00; color:#fff; }
+
 /* ========== 手機斷點 RWD ========== */
 @media (max-width: 768px){
   .navbar { padding: 12px 16px 0; gap: 8px; }
+  .brand-group { flex:1 1 auto; min-width:0; }
   /* 讓左側可伸縮並啟用省略號 */
   .logo-link {
     flex: 1 1 auto;
@@ -181,6 +200,9 @@ const closeMenu = () => (isMenuOpen.value = false)
     border-radius: 6px;
   }
   .divider-line { margin-top: 12px; }
+  /* 手機時放進摺疊選單 */
+  .ai-consult-link { display:none; }
+  .menu.active .ai-consult-link{ display:block; }
 }
 
 /* 更小尺寸微調字級 */

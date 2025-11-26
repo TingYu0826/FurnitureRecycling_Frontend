@@ -28,6 +28,7 @@ const routes = [
     // 公開頁
     { path: '/login', name: 'login', component: LoginStartPage },
     { path: '/register', name: 'register', component: RegisterFormPage },
+    { path: '/ai-consult', name: 'AiConsult', component: () => import('../views/AiConsultView.vue'), meta: { requiresAuth: false } },
     // 移除 /line-callback 路由
 ]
 

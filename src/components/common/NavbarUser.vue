@@ -1,11 +1,13 @@
 <template>
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 左邊 LOGO + 標題 -->
-      <RouterLink to="/" class="logo-link">
-        <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
-        <span class="logo-text">家具回收通</span>
-      </RouterLink>
+      <div class="brand-group">
+        <RouterLink to="/" class="logo-link">
+          <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
+          <span class="logo-text">家具回收通</span>
+        </RouterLink>
+        <RouterLink to="/ai-consult" class="ai-consult-link desktop-only">AI檢測可回收家具類型</RouterLink>
+      </div>
 
       <!-- 桌機版選單 -->
       <nav class="menu desktop-only">
@@ -49,6 +51,16 @@
     <!-- 手機版下拉選單 -->
     <transition name="fade">
       <nav v-if="showMobileMenu" class="mobile-menu-panel mobile-only">
+        <RouterLink
+            to="/ai-consult"
+            class="mobile-item"
+            :class="{ active: $route.path === '/ai-consult' }"
+            @click="closeMobileMenu"
+        >
+          AI檢測可回收家具類型
+          <div class="mobile-indicator" v-if="$route.path === '/ai-consult'"></div>
+        </RouterLink>
+
         <RouterLink
             to="/apply"
             class="mobile-item"
@@ -287,6 +299,11 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
   background:#0057B8; color:#fff; border:none; border-radius:6px;
   padding:10px 16px; font-size:16px; font-weight:600; width:fit-content; cursor:pointer;
 }
+
+/* 置中對齊的 AI 檢測連結 */
+.brand-group { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+.ai-consult-link { font-size:14px; font-weight:600; color:#E67A00; text-decoration:none; padding:6px 10px; border:1px solid #E67A00; border-radius:6px; white-space:nowrap; margin-left:12px; }
+.ai-consult-link:hover { background:#E67A00; color:#fff; }
 
 /* RWD 控制 */
 .desktop-only{ display:flex; }
