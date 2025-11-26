@@ -12,6 +12,9 @@
       <RouterView />
     </main>
 
+    <!-- 浮動客服機器人 -->
+    <FloatingChatbot />
+
     <!-- 頁尾區塊 -->
     <FooterSection />
   </div>
@@ -23,10 +26,11 @@
 // =========================
 import { authState } from './stores/loginState.js'
 // =========================
-// 【共用元件】導覽列（訪客/會員）、頁尾
+// 【共用元件】導覽列（訪客/會員）、頁尾、AI 聊天機器人
 // =========================
 import NavbarGuest from './components/common/NavbarGuest.vue'
 import NavbarUser from './components/common/NavbarUser.vue'
+import FloatingChatbot from './components/common/FloatingChatbot.vue'
 import FooterSection from './components/common/Footer.vue'
 </script>
 
