@@ -164,8 +164,8 @@ const formattedAnswer = computed(() => {
   if(!aiAnswer.value) return ''
   // 將可能的換行標記為 <br>
   return aiAnswer.value
-      .replace(/\n/g,'<br>')
-      .replace(/(可回收|不可回收)/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>')
+    .replace(/(可回收|不可回收)/g,'<strong>$1</strong>')
 })
 
 function formatDimension(val){
