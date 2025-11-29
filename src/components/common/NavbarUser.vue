@@ -1,22 +1,39 @@
 <template>
   <header class="navbar-wrap">
     <div class="navbar">
+      <!-- 左側：Logo + AI 檢測 -->
       <div class="brand-group">
         <RouterLink to="/" class="logo-link">
           <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
           <span class="logo-text">家具回收通</span>
         </RouterLink>
-        <RouterLink to="/ai-consult" class="ai-consult-link desktop-only">AI檢測可回收家具類型</RouterLink>
+
+        <!-- AI 檢測按鈕：桌機＋手機都顯示，緊貼 LOGO -->
+        <RouterLink
+            :to="{ name: 'AiConsult' }"
+            class="ai-consult-link"
+            @click="closeMobileMenu"
+        >
+          AI檢測可回收家具類型
+        </RouterLink>
       </div>
 
       <!-- 桌機版選單 -->
       <nav class="menu desktop-only">
-        <RouterLink to="/apply" class="menu-link" :class="{ active: $route.path === '/apply' }">
+        <RouterLink
+            to="/apply"
+            class="menu-link"
+            :class="{ active: $route.path === '/apply' }"
+        >
           清運申請
           <div class="indicator" v-if="$route.path === '/apply'"></div>
         </RouterLink>
 
-        <RouterLink to="/cases" class="menu-link" :class="{ active: $route.path === '/cases' }">
+        <RouterLink
+            to="/cases"
+            class="menu-link"
+            :class="{ active: $route.path === '/cases' }"
+        >
           案件查詢
           <div class="indicator" v-if="$route.path === '/cases'"></div>
         </RouterLink>
@@ -39,7 +56,7 @@
       </nav>
 
       <!-- 手機版選單按鈕 -->
-      <button class="mobile-menu-btn mobile-only" @click="toggleMobileMenu">
+      <button class="mobile-menu-btn mobile-only" @click="toggleMobileMenu" aria-label="開啟選單">
         <span class="burger-line"></span>
         <span class="burger-line"></span>
         <span class="burger-line"></span>
@@ -48,81 +65,93 @@
 
     <div class="divider-line"></div>
 
-    <!-- 手機版下拉選單 -->
-    <transition name="fade">
-      <nav v-if="showMobileMenu" class="mobile-menu-panel mobile-only">
-        <RouterLink
-            to="/ai-consult"
-            class="mobile-item"
-            :class="{ active: $route.path === '/ai-consult' }"
-            @click="closeMobileMenu"
-        >
-          AI檢測可回收家具類型
-          <div class="mobile-indicator" v-if="$route.path === '/ai-consult'"></div>
-        </RouterLink>
+    <!-- 手機版：全螢幕黑底 + 右側側邊欄（結構跟 NavbarGuest 類似） -->
+    <transition name="fade-menu">
+      <div
+          v-if="showMobileMenu"
+          class="mobile-menu-overlay"
+          @click.self="closeMobileMenu"
+      >
+        <div class="mobile-menu-panel">
+          <!-- 右上角關閉按鈕 -->
+          <button
+              class="mobile-close-btn"
+              @click="closeMobileMenu"
+              aria-label="關閉選單"
+          >
+            ✕
+          </button>
 
-        <RouterLink
-            to="/apply"
-            class="mobile-item"
-            :class="{ active: $route.path === '/apply' }"
-            @click="closeMobileMenu"
-        >
-          清運申請
-          <div class="mobile-indicator" v-if="$route.path === '/apply'"></div>
-        </RouterLink>
+          <!-- 內容區 -->
+          <div class="mobile-menu-content">
+            <div class="mobile-title-row">
+              <span class="mobile-logo-text">家具回收通</span>
+            </div>
 
-        <RouterLink
-            to="/cases"
-            class="mobile-item"
-            :class="{ active: $route.path === '/cases' }"
-            @click="closeMobileMenu"
-        >
-          案件查詢
-          <div class="mobile-indicator" v-if="$route.path === '/cases'"></div>
-        </RouterLink>
+            <!-- 功能項目：不放 AI，AI 固定在 LOGO 旁 -->
+            <RouterLink
+                to="/apply"
+                class="mobile-item"
+                :class="{ active: $route.path === '/apply' }"
+                @click="closeMobileMenu"
+            >
+              清運申請
+              <div class="mobile-indicator" v-if="$route.path === '/apply'"></div>
+            </RouterLink>
 
-        <RouterLink
-            to="/profile"
-            class="mobile-item"
-            :class="{ active: $route.path === '/profile' }"
-            @click="closeMobileMenu"
-        >
-          會員資料
-          <div class="mobile-indicator" v-if="$route.path === '/profile'"></div>
-        </RouterLink>
+            <RouterLink
+                to="/cases"
+                class="mobile-item"
+                :class="{ active: $route.path === '/cases' }"
+                @click="closeMobileMenu"
+            >
+              案件查詢
+              <div class="mobile-indicator" v-if="$route.path === '/cases'"></div>
+            </RouterLink>
 
-        <div class="mobile-hello">
-          <template v-if="isMember">
-            您好，{{ displayName }}
-          </template>
-           <template v-else>
-             <RouterLink to="/login" class="menu-link">登入</RouterLink>
-             <span style="color:#999">｜</span>
-             <RouterLink to="/register" class="menu-link">註冊</RouterLink>
-           </template>
+            <RouterLink
+                to="/profile"
+                class="mobile-item"
+                :class="{ active: $route.path === '/profile' }"
+                @click="closeMobileMenu"
+            >
+              會員資料
+              <div class="mobile-indicator" v-if="$route.path === '/profile'"></div>
+            </RouterLink>
+
+            <!-- 會員問候 / 登入註冊 -->
+            <div class="mobile-hello">
+              <template v-if="isMember">
+                您好，{{ displayName }}
+              </template>
+              <template v-else>
+                <RouterLink to="/login" class="menu-link">登入</RouterLink>
+                <span style="color:#999">｜</span>
+                <RouterLink to="/register" class="menu-link">註冊</RouterLink>
+              </template>
+            </div>
+
+            <!-- 手機版登出按鈕 -->
+            <button
+                class="mobile-logout-btn"
+                v-if="isMember"
+                @click="handleMobileLogout"
+            >
+              登出
+            </button>
+          </div>
         </div>
-
-        <button class="mobile-logout-btn" v-if="isMember" @click="handleMobileLogout">登出</button>
-      </nav>
+      </div>
     </transition>
   </header>
 </template>
 
 <script setup>
-// =========================
-// 【Vue 3 Composition API】響應式資料
-// =========================
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
-// =========================
-// 【Vue Router】RouterLink 元件與路由工具
-// =========================
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-// =========================
-// 【全域登入狀態】
-// =========================
 import { authState } from '../../stores/loginState.js'
 
-// 本地快取的使用者資料（優先用 fr:currentUser；備援 currentUser/user）
+// 本地快取使用者資料
 const user = ref(null)
 function readUser() {
   try {
@@ -131,65 +160,83 @@ function readUser() {
     const rawUser = localStorage.getItem('user')
     const raw = rawFR || rawCurrent || rawUser
     return raw ? JSON.parse(raw) : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
-function refresh() { user.value = readUser() }
+function refresh() {
+  user.value = readUser()
+}
 
-// 更新：displayName 優先順序擴充，涵蓋 fullName/name/displayName/userName
+// 顯示名稱
 const displayName = computed(() => {
   const u = (authState && authState.currentUser) || authState || {}
   return (
-    authState.userName ||
-    u.fullName ||
-    u.name ||
-    u.displayName ||
-    u.userName ||
-    '會員'
+      authState.userName ||
+      u.fullName ||
+      u.name ||
+      u.displayName ||
+      u.userName ||
+      '會員'
   )
 })
 
+// 是否為會員
 const isMember = computed(() => {
-  try { if (authState.isLoggedIn) return true } catch {}
-  try { if (localStorage.getItem('fr:isMember') === '1') return true } catch {}
+  try {
+    if (authState.isLoggedIn) return true
+  } catch {}
+  try {
+    if (localStorage.getItem('fr:isMember') === '1') return true
+  } catch {}
   return !!(user.value && (user.value.isMember || user.value.userId))
 })
 
-// =========================
-// 【響應式資料】手機選單展開狀態
-// =========================
+// 手機版選單狀態
 const router = useRouter()
 const showMobileMenu = ref(false)
-// =========================
-// 【JS 方法】切換手機選單展開/收合
-// =========================
-function toggleMobileMenu() { showMobileMenu.value = !showMobileMenu.value }
-// =========================
-// 【JS 方法】關閉手機選單
-// =========================
-function closeMobileMenu() { showMobileMenu.value = false }
-// =========================
-// 【JS 方法】登出（桌機/手機共用）
-// =========================
+
+function toggleMobileMenu() {
+  showMobileMenu.value = !showMobileMenu.value
+}
+function closeMobileMenu() {
+  showMobileMenu.value = false
+}
+
+// 登出邏輯
 function baseLogout() {
-  // 統一透過 store 的登出方法，會清空狀態並移除 localStorage 的 fr:currentUser 與 currentUser
-  try { authState.logout() } catch {}
+  try {
+    authState.logout()
+  } catch {}
   alert('您已登出')
   router.push('/')
 }
-// =========================
-// 【JS 方法】桌機登出
-// =========================
-function logout() { baseLogout() }
-// =========================
-// 【JS 方法】手機登出（含關閉選單）
-// =========================
-function handleMobileLogout() { baseLogout(); closeMobileMenu() }
+function logout() {
+  baseLogout()
+}
+function handleMobileLogout() {
+  baseLogout()
+  closeMobileMenu()
+}
+
+// 鎖 body 捲動 + storage 監聽
+watch(showMobileMenu, (open) => {
+  if (open) {
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = ''
+  }
+})
 
 onMounted(() => {
   refresh()
   window.addEventListener('storage', refresh)
 })
-onBeforeUnmount(() => window.removeEventListener('storage', refresh))
+
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', refresh)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -216,11 +263,19 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
   box-sizing: border-box;
 }
 
-/* 左側：logo 圖 + 文本 */
+/* 左側：Logo + AI 按鈕 */
+.brand-group {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex:0 0 auto;
+}
+
+/* Logo 區 */
 .logo-link{
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:6px;
   text-decoration:none;
   white-space:nowrap;
 }
@@ -230,6 +285,22 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
   font-weight:700;
   color:#0057B8;
   line-height:1.2;
+}
+
+/* AI 檢測按鈕 */
+.ai-consult-link {
+  font-size:14px;
+  font-weight:600;
+  color:#E67A00;
+  text-decoration:none;
+  padding:6px 10px;
+  border:1px solid #E67A00;
+  border-radius:6px;
+  white-space:nowrap;
+}
+.ai-consult-link:hover {
+  background:#E67A00;
+  color:#fff;
 }
 
 /* 桌機版選單 */
@@ -261,9 +332,12 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
   width:80%; height:3px; background:#0057B8; border-radius:2px;
   animation:slideIn .3s ease;
 }
-@keyframes slideIn{ from{transform:translateX(-50%) scaleX(0)} to{transform:translateX(-50%) scaleX(1)} }
+@keyframes slideIn{
+  from{transform:translateX(-50%) scaleX(0)}
+  to{transform:translateX(-50%) scaleX(1)}
+}
 
-/* 登出按鈕 */
+/* 登出按鈕（桌機） */
 .menu-pill{
   background:#0057B8; color:#fff; border:none; border-radius:6px;
   padding:10px 16px; font-size:18px; font-weight:600; cursor:pointer;
@@ -271,9 +345,13 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
 .menu-pill:hover{ filter:brightness(1.05); }
 
 /* 分隔線 */
-.divider-line{ border-top:1px solid #1a1a1a20; margin:16px 20px 0; height:0; }
+.divider-line{
+  border-top:1px solid #1a1a1a20;
+  margin:16px 20px 0;
+  height:0;
+}
 
-/* 手機版 */
+/* 手機版漢堡按鈕 */
 .mobile-menu-btn{
   background:#0057B8; color:#fff; border:none; border-radius:6px;
   padding:10px 12px; display:flex; flex-direction:column; justify-content:center;
@@ -281,29 +359,110 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
 }
 .burger-line{ width:24px; height:2px; background:#fff; border-radius:1px; }
 
-.mobile-menu-panel{
-  background:#fff; border-top:1px solid #1a1a1a20; border-bottom:1px solid #1a1a1a20;
-  padding:12px 20px 16px; display:flex; flex-direction:column; gap:16px; font-size:18px;
+/* ========== 手機全螢幕浮層選單（右側側邊欄） ========== */
+.mobile-menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
 }
+
+/* 浮層主面板 */
+.mobile-menu-panel {
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  background: #ffffff;
+  padding: 20px 24px 32px;
+  box-shadow: -2px 0 12px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  animation: slide-in 0.25s ease-out;
+}
+
+/* 關閉按鈕（右上角 X） */
+.mobile-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #0057b8;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* 內容佈局：這裡開始跟 Guest 對齊，但加上置中設定 */
+.mobile-menu-content {
+  margin-top: 12px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;      /* 整柱水平置中 */
+}
+
+/* 上方標題列 */
+.mobile-title-row {
+  margin-top: 20px;
+  width: 100%;
+  text-align: left;
+}
+.mobile-logo-text {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0057b8;
+  display: inline-block;
+  padding-left: 4px;     /* 覺得太貼邊可以微調縮排 */
+}
+
+/* 手機版選單項目：文字置中 */
 .mobile-item{
-  position:relative; text-decoration:none; color:#0057B8; font-weight:600; padding:8px 0;
+  position:relative;
+  text-decoration:none;
+  color:#0057B8;
+  font-weight:600;
+  padding:8px 0;
+  width: 100%;
+  text-align: center;
 }
 .mobile-item:hover{ color:#0071d9; }
 .mobile-indicator{
   position:absolute; top:50%; right:0; transform:translateY(-50%);
   width:4px; height:20px; background:#0057B8; border-radius:2px; animation:slideInMobile .3s ease;
 }
-@keyframes slideInMobile{ from{transform:translateY(-50%) scaleY(0)} to{transform:translateY(-50%) scaleY(1)} }
-.mobile-hello{ color:#000; font-size:16px; font-weight:500; }
-.mobile-logout-btn{
-  background:#0057B8; color:#fff; border:none; border-radius:6px;
-  padding:10px 16px; font-size:16px; font-weight:600; width:fit-content; cursor:pointer;
+@keyframes slideInMobile{
+  from{transform:translateY(-50%) scaleY(0)}
+  to{transform:translateY(-50%) scaleY(1)}
 }
 
-/* 置中對齊的 AI 檢測連結 */
-.brand-group { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
-.ai-consult-link { font-size:14px; font-weight:600; color:#E67A00; text-decoration:none; padding:6px 10px; border:1px solid #E67A00; border-radius:6px; white-space:nowrap; margin-left:12px; }
-.ai-consult-link:hover { background:#E67A00; color:#fff; }
+/* 會員問候文字：置中 */
+.mobile-hello{
+  color:#000;
+  font-size:16px;
+  font-weight:500;
+  width: 100%;
+  text-align: center;
+}
+
+/* 手機版登出按鈕：置中 */
+.mobile-logout-btn{
+  background:#0057B8; color:#fff; border:none; border-radius:6px;
+  padding:10px 16px; font-size:16px; font-weight:600;
+  cursor:pointer;
+  align-self: center;
+  width: 100%;             /* ← 你要變寬主要改這裡 */
+  max-width: 260px;       /* ← 上限避免在大螢幕太長 */
+  margin: 8px auto 0;     /* ← 自動置中 */
+  text-align: center;     /* ← 字置中 */
+}
 
 /* RWD 控制 */
 .desktop-only{ display:flex; }
@@ -312,20 +471,20 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
 @media (max-width: 768px){
   .navbar{ padding:12px 16px 0; gap:8px; }
 
-  /* 讓左側 LOGO 區塊可縮放並保留文字 */
-  .logo-link{
-    flex: 1 1 auto;
-    min-width: 0;          /* 省略號生效關鍵 */
-    gap: 8px;
+  .brand-group{
+    min-width:0;
+    gap:4px;
   }
 
-  /* 圖示不被壓縮 */
+  .logo-link{
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
   .logo-img{
     width: 28px;
     flex-shrink: 0;
   }
-
-  /* 讓「家具回收通」在窄寬出現省略號而不消失 */
   .logo-text{
     font-size: 22px;
     white-space: nowrap;
@@ -335,30 +494,61 @@ onBeforeUnmount(() => window.removeEventListener('storage', refresh))
     display: block;
   }
 
-  /* 右側漢堡鈕固定寬度，不參與壓縮 */
+  .ai-consult-link{
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+
   .mobile-menu-btn{ flex: 0 0 auto; }
 
   .desktop-only{ display:none; }
   .mobile-only{ display:flex; }
-  .mobile-menu-panel.mobile-only{ display:flex; }
+
   .divider-line{ margin-top:12px; }
+
+  .mobile-menu-panel {
+    width: 80%;
+    max-width: 380px;
+    min-width: 280px;
+    box-shadow: -2px 0 12px rgba(0, 0, 0, 0.25);
+  }
 }
 
-/* <=400px 再微調字級即可 */
 @media (max-width: 400px){
   .navbar{ padding:10px 12px 0; gap:8px; }
   .logo-text{ font-size:20px; }
+  .ai-consult-link{
+    font-size:11px;
+    padding:3px 5px;
+  }
   .mobile-menu-btn{ min-width:40px; min-height:36px; padding:8px 10px; gap:5px; }
   .burger-line{ width:20px; height:2px; }
   .mobile-menu-panel{ padding:10px 12px 12px; gap:12px; font-size:16px; }
   .mobile-item{ padding:6px 0; font-size:16px; }
   .mobile-hello{ font-size:14px; }
   .mobile-logout-btn{ font-size:14px; padding:8px 12px; }
-  .divider-line{ margin:10px 12px 0; }
 }
 
-/* 淡入動畫 */
-.fade-enter-active,.fade-leave-active{ transition:opacity .18s ease; }
-.fade-enter-from,.fade-leave-to{ opacity:0; }
+/* 浮層淡入動畫 */
+.fade-menu-enter-active,
+.fade-menu-leave-active {
+  transition: opacity 0.18s ease;
+}
+.fade-menu-enter-from,
+.fade-menu-leave-to {
+  opacity: 0;
+}
 
+/* 右側面板滑入動畫 */
+@keyframes slide-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
 </style>
+

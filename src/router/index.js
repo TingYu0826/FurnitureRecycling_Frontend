@@ -12,6 +12,8 @@ import RegisterFormPage from '@/pages/RegisterFormPage.vue' // 註冊頁面
 import ProfilePage from '@/pages/ProfilePage.vue'      // 基本資料頁面
 import CaseCreatedPage from '@/pages/CaseCreatedPage.vue'   // 案件成立頁面
 import CaseQueryPage from '@/pages/CaseQueryPage.vue'  // 案件查詢頁面
+// ★ 這一行：AI 檢測頁面
+import AiConsultView from '@/views/AiConsultView.vue'
 
 // =========================
 // 【路由規則設定】
@@ -28,7 +30,13 @@ const routes = [
     // 公開頁
     { path: '/login', name: 'login', component: LoginStartPage },
     { path: '/register', name: 'register', component: RegisterFormPage },
-    { path: '/ai-consult', name: 'AiConsult', component: () => import('../views/AiConsultView.vue'), meta: { requiresAuth: false } },
+    {
+        path: '/ai-consult',
+        name: 'AiConsult',
+        component: AiConsultView,
+        meta: { requiresAuth: false },
+    },
+
     // 移除 /line-callback 路由
 ]
 

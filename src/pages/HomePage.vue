@@ -1,16 +1,29 @@
 <template>
   <div class="home">
-    <!-- hero：改成 banner 圖片，首頁主視覺區塊 -->
+    <!-- hero：首頁主視覺區塊 -->
     <section class="hero">
-      <img
-          class="hero-banner"
-          :src="bannerImg"
-          alt="大型廢棄家具清運線上申請 Banner"
-      />
-      <!-- 若要點擊整張 banner 前往申請，把上面 img 換成 RouterLink 包起來 -->
+      <!-- 使用 picture：桌機 / 平板 / 手機切不同 banner -->
+      <picture>
+        <!-- 平板+手機版 Banner（768px 以下） -->
+        <source
+            :srcset="bannerImgMobile"
+            media="(max-width: 768px)"
+        />
+        <!-- 預設（桌機）Banner -->
+        <img
+            class="hero-banner"
+            :src="bannerImg"
+            alt="大型廢棄家具清運線上申請 Banner"
+        />
+      </picture>
+
+      <!-- 若要點擊整張 banner 前往申請，把上面 picture 換成 RouterLink 包起來 -->
       <!--
       <RouterLink to="/apply">
-        <img class="hero-banner" :src="bannerImg" alt="大型廢棄家具清運線上申請 Banner" />
+        <picture>
+          <source :srcset="bannerImgMobile" media="(max-width: 768px)" />
+          <img class="hero-banner" :src="bannerImg" alt="大型廢棄家具清運線上申請 Banner" />
+        </picture>
       </RouterLink>
       -->
     </section>
@@ -55,7 +68,7 @@
       </div>
     </section>
 
-    <!-- 區塊：申辦流程（改成三張卡片＋箭頭，如設計稿） -->
+    <!-- 區塊：申辦流程（三張卡片＋箭頭） -->
     <section class="section-block">
       <div class="section-header-row">
         <img class="section-header-icon" :src="processIcon" alt="申辦流程" />
@@ -63,7 +76,6 @@
         <span class="section-header-arrow">▸</span>
       </div>
 
-      <!-- 專用容器，樣式與前兩個區塊不同，所以不用 section-body -->
       <div class="process-body">
         <div class="process-cards">
           <!-- Step 1：登入 / 註冊 -->
@@ -84,7 +96,7 @@
             </p>
           </div>
 
-          <!-- 箭頭：卡片之間的流程箭頭 -->
+          <!-- 箭頭 -->
           <div class="process-arrow">›</div>
 
           <!-- Step 2：填寫資料 -->
@@ -103,8 +115,6 @@
             <p class="process-card-text">
               填寫清運申請內容後，並送出申請，等待案件進行審核。
             </p>
-
-
           </div>
 
           <!-- 箭頭 -->
@@ -124,8 +134,8 @@
 
             <h3 class="process-card-title">安排清運</h3>
             <ol class="process-card-list">
-              <li>未審核階段:可修改或取消申請。</li>
-              <li>審核通過:案件進入派車清運流程。</li>
+              <li>未審核階段：可修改或取消申請。</li>
+              <li>審核通過：案件進入派車清運流程。</li>
             </ol>
           </div>
         </div>
@@ -143,23 +153,16 @@
 </template>
 
 <script setup>
-// =========================
-// 【Vue Router】路由工具（JS 方法）
-// =========================
 import { useRouter } from 'vue-router'
 
-// =========================
-// 【共用元件】回頂按鈕（元件）
-// =========================
 import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 
-// =========================
-// 【靜態資源】首頁用圖片（靜態資源）
-// =========================
+// 【靜態資源】首頁用圖片
 import serviceIcon from '../assets/homepage/ServiceDescription-1.png'
 import instructionsIcon from '../assets/homepage/ApplicationInstructions-2.png'
 import processIcon from '../assets/homepage/ApplicationProcess-3.png'
-import bannerImg from '../assets/homepage/banner.png' // 首頁主視覺 banner
+import bannerImg from '../assets/homepage/banner.png'               // 桌機版 banner
+import bannerImgMobile from '../assets/homepage/banner-mobile.png'  // 平板＋手機版 banner
 
 // 申辦流程三張卡片的圖示
 import stepLoginIcon from '../assets/homepage/login.png'
@@ -168,9 +171,7 @@ import stepCleaningIcon from '../assets/homepage/cleaning.png'
 
 import { authState } from '@/stores/loginState.js'
 
-// =========================
-// 【JS 方法】前往申請頁
-// =========================
+// 前往申請頁：若未登入則導到登入頁並帶 redirect
 const router = useRouter()
 function goApply() {
   try {
@@ -209,8 +210,13 @@ function goApply() {
   margin: 0 20px 32px;
   border-radius: 22px;
   overflow: hidden; /* 確保圓角作用在圖片 */
-  background: #f5f7fb; /* 圖片未載入時的底色 */
 }
+
+/* 讓 picture 填滿容器 */
+.hero picture {
+  display: block;
+}
+
 .hero-banner {
   display: block;
   width: 100%;
@@ -306,7 +312,6 @@ function goApply() {
   min-height: 260px; /* 保持原本大約的視覺高度 */
   overflow: visible; /* 確保不會裁掉超出的內容 */
 }
-
 
 /* 橘色編號圓圈 */
 .process-step-badge {
@@ -410,7 +415,7 @@ function goApply() {
 /* ===== RWD：1024px（平板橫向 / 中等尺寸） ===== */
 @media (max-width: 1024px) {
   .home {
-    padding-top: 20px; /* slightly reduce top padding for tablet */
+    padding-top: 20px;
     padding-bottom: 12px;
   }
 
@@ -446,18 +451,17 @@ function goApply() {
     padding-left: 22px;
   }
 
-  /* 申辦流程（中等尺寸） */
   .process-cards {
     gap: 20px;
   }
 
   .process-card {
     height: auto;
-    min-height: 260px;   /* 或你想要的最小高度 */
+    min-height: 260px;
   }
 
   .process-icon-circle {
-    width: 140px; /* 介於桌面與小平板之間 */
+    width: 140px;
   }
 
   .process-icon {
@@ -474,58 +478,66 @@ function goApply() {
     font-size: 52px;
   }
 
-  /* 行動按鈕調整 */
   .cta-btn {
     padding: 15px 50px;
     min-width: 200px;
   }
 }
 
-/* ===== RWD：平板以下 ===== */
+/* ===== RWD：平板以下（含手機） ===== */
 @media (max-width: 768px) {
   .home {
     padding-top: 10px;
     padding-bottom: 10px;
   }
+
   .hero {
     margin: 0 16px 24px;
   }
+
   .section-block {
     margin: 0 16px 24px;
   }
+
   .section-header-icon {
     width: 28px;
     height: 28px;
   }
+
   .section-header-title {
     font-size: 24px;
   }
+
   .section-header-arrow {
     font-size: 18px;
   }
+
   .section-body {
     padding: 20px 24px;
     font-size: 15px;
   }
+
   .numbered-list {
     font-size: 15px;
     padding-left: 20px;
   }
 
-  /* 申辦流程：改為直式排列 */
+  /* 申辦流程改為直式排列 */
   .process-cards {
     flex-direction: column;
     gap: 24px;
   }
+
   .process-card {
     align-items: center;
     text-align: center;
   }
+
   .process-card-list {
     text-align: left;
   }
 
-  /* 垂直箭頭放大一點 */
+  /* 垂直箭頭 */
   .process-arrow {
     transform: rotate(90deg);
     font-size: 44px;
@@ -536,30 +548,37 @@ function goApply() {
     min-width: 180px;
   }
 
-  /* 平板版 icon 圓圈與圖片大小 */
   .process-icon-circle {
-    width: 130px;          /* 高度由 aspect-ratio 自動算 */
+    width: 130px;
   }
+
   .process-icon {
     max-width: 85px;
     max-height: 85px;
   }
+
   .process-icon--cleaning {
     max-width: 105px;
     max-height: 105px;
   }
+
+  /* 關鍵：平板以下一律換成手機版 banner 圖 */
+  .hero-banner {
+    content: url('../assets/homepage/banner-mobile.png');
+  }
 }
 
-/* ===== RWD：手機 ===== */
+/* ===== RWD：手機更小調整 ===== */
 @media (max-width: 480px) {
-  /* 手機版 icon 圓圈與圖片大小 */
   .process-icon-circle {
     width: 100px;
   }
+
   .process-icon {
     max-width: 65px;
     max-height: 65px;
   }
+
   .process-icon--cleaning {
     max-width: 80px;
     max-height: 80px;
@@ -568,12 +587,12 @@ function goApply() {
   .process-card-title {
     font-size: 18px;
   }
+
   .process-card-text,
   .process-card-list {
     font-size: 14px;
   }
 
-  /* 手機再略縮一點藍色箭頭，但不要太小 */
   .process-arrow {
     font-size: 40px;
   }
