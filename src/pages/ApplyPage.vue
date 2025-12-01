@@ -574,15 +574,15 @@ async function onFileChange(e, itemId) {
   state.pendingFiles = []
   state.remoteUrls = [] // 尚未真正上傳
   state.photos = []
-  for (const file of files) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i]
     if (!isValidImageFile(file)) continue
     const objUrl = URL.createObjectURL(file)
     state.pendingFiles.push(file)
     state.fileNames.push(file.name)
     state.previewUrls.push(objUrl)
-    state.photos.push({ url: '', name: '' }) // 預設空 name，url 上傳後填
+    state.photos.push({ url: '', name: `照片${i+1}` }) // 自動命名
   }
-  // 若使用者選的檔案少於需求數量，可提示（不改 errors.photosByItem 讓 validateForm 處理）
   try { e.target.value = '' } catch {}
 }
 
@@ -685,13 +685,15 @@ async function submitApplication() {
     if (!s || s.qty === 0) continue
     s.remoteUrls = []
     const filesToUpload = s.pendingFiles.slice(0, s.qty)
-    for (const f of filesToUpload) {
+    for (let idx = 0; idx < filesToUpload.length; idx++) {
+      const f = filesToUpload[idx]
       try {
         const { url } = await uploadFile(f)
         if (url) s.remoteUrls.push(url)
         else uploadErrorsCollect.push(`${item.itemName} 有檔案未取得 URL`)
       } catch (e) {
-        uploadErrorsCollect.push(`${item.itemName} 上傳失敗: ${f.name}`)
+        const errMsg = e?.message || e?.toString() || '未知錯誤'
+        uploadErrorsCollect.push(`${item.itemName} 上傳失敗: ${errMsg}`)
       }
     }
     if (s.remoteUrls.length < s.qty) {
@@ -708,7 +710,7 @@ async function submitApplication() {
     const s = stateByItemId[item.itemId]
     if (s && s.qty > 0) {
       // 填入 url 到 photos
-      s.photos = s.remoteUrls.slice(0, s.qty).map((url, idx) => ({ url, name: s.photos[idx]?.name || '' }))
+      s.photos = s.remoteUrls.slice(0, s.qty).map((url, idx) => ({ url, name: s.photos[idx]?.name || `照片${idx+1}` }))
       items.push({
         furnitureItemId: item.itemId,
         itemName: item.itemName,
@@ -742,7 +744,7 @@ async function submitApplication() {
     resetForm()
     router.push(`/case-created/${appId}`)
   } catch (err) {
-    const msg = err?.response?.data?.message || '申請送出失敗，請稍後再試。'
+    const msg = err?.response?.data?.message || err?.message || err?.toString() || '申請送出失敗，請稍後再試。'
     alert(msg)
   }
 }
