@@ -182,6 +182,7 @@
                         >
                           {{ name }}
                         </a>
+                        <input v-model="stateByItemId[item.itemId].photos[idx].name" placeholder="輸入圖片名稱" style="margin-left:8px;" />
                         <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
@@ -457,7 +458,7 @@ const typeOptions = computed(() => Object.keys(variantsByType.value))
 const stateByItemId = reactive({})
 function ensureItemState(itemId) {
   if (!stateByItemId[itemId]) {
-    stateByItemId[itemId] = { qty: 0, fileNames: [], previewUrls: [], filePaths: [], pendingFiles: [], remoteUrls: [] }
+    stateByItemId[itemId] = { qty: 0, fileNames: [], previewUrls: [], filePaths: [], pendingFiles: [], remoteUrls: [], photos: [] }
   } else {
     const s = stateByItemId[itemId]
     s.fileNames = Array.isArray(s.fileNames) ? s.fileNames : []
@@ -465,6 +466,7 @@ function ensureItemState(itemId) {
     s.filePaths = Array.isArray(s.filePaths) ? s.filePaths : []
     s.pendingFiles = Array.isArray(s.pendingFiles) ? s.pendingFiles : []
     s.remoteUrls = Array.isArray(s.remoteUrls) ? s.remoteUrls : []
+    s.photos = Array.isArray(s.photos) ? s.photos : []
   }
   return stateByItemId[itemId]
 }
@@ -547,6 +549,7 @@ function clearItem(itemId){
   s.filePaths = []
   s.pendingFiles = []
   s.remoteUrls = []
+  s.photos = []
   // 從已選家具快照列表移除所有同 itemId 的行
   addedItems.value = addedItems.value.filter(it => it.itemId !== itemId)
 }
@@ -565,18 +568,19 @@ async function onFileChange(e, itemId) {
   if (!required) return
   const files = Array.from(e.target.files || []).slice(0, required)
   // 清除舊的（避免累積）
-  // 釋放舊物件URL
   state.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
   state.fileNames = []
   state.previewUrls = []
   state.pendingFiles = []
   state.remoteUrls = [] // 尚未真正上傳
+  state.photos = []
   for (const file of files) {
     if (!isValidImageFile(file)) continue
     const objUrl = URL.createObjectURL(file)
     state.pendingFiles.push(file)
     state.fileNames.push(file.name)
     state.previewUrls.push(objUrl)
+    state.photos.push({ url: '', name: '' }) // 預設空 name，url 上傳後填
   }
   // 若使用者選的檔案少於需求數量，可提示（不改 errors.photosByItem 讓 validateForm 處理）
   try { e.target.value = '' } catch {}
@@ -593,9 +597,9 @@ function removeFile(itemId, idx) {
   s.previewUrls.splice(idx, 1)
   s.fileNames.splice(idx, 1)
   s.pendingFiles.splice(idx, 1)
-  // remoteUrls / filePaths 僅在送出後才有，這裡不一定存在
   if (Array.isArray(s.remoteUrls)) s.remoteUrls.splice(idx, 1)
   if (Array.isArray(s.filePaths)) s.filePaths.splice(idx, 1)
+  if (Array.isArray(s.photos)) s.photos.splice(idx, 1)
 }
 
 // =========================
@@ -703,11 +707,13 @@ async function submitApplication() {
   for (const item of furnitureList.value) {
     const s = stateByItemId[item.itemId]
     if (s && s.qty > 0) {
+      // 填入 url 到 photos
+      s.photos = s.remoteUrls.slice(0, s.qty).map((url, idx) => ({ url, name: s.photos[idx]?.name || '' }))
       items.push({
         furnitureItemId: item.itemId,
         itemName: item.itemName,
         quantity: s.qty,
-        photos: s.remoteUrls.slice(0, s.qty),
+        photos: s.photos.map(p => p.url), // 只傳 url 給後端
         type: item.type
       })
     }
@@ -757,7 +763,7 @@ function resetForm() {
   Object.keys(stateByItemId).forEach(k => {
     const s = stateByItemId[k]
     s.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
-    s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []; s.pendingFiles = []; s.remoteUrls = []
+    s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []; s.pendingFiles = []; s.remoteUrls = []; s.photos = []
   })
   addedItems.value = []
   clearErrors()
