@@ -148,7 +148,7 @@
                   <div class="upload-field">
                     <p class="upload-note">需要上傳 {{ stateByItemId[item.itemId].qty }} 張照片（JPG 或 PNG，≤5MB）</p>
                     <p class="upload-status">
-                      已上傳：{{ stateByItemId[item.itemId].previewUrls.length }} / {{ stateByItemId[item.itemId].qty }} 張
+                      已上傳：{{ (stateByItemId[item.itemId]?.images || []).length }} / {{ stateByItemId[item.itemId].qty }} 張
                     </p>
 
                     <div class="upload-row">
@@ -167,21 +167,17 @@
                       </button>
                     </div>
 
-                    <!-- 已選檔案清單＋刪除 -->
-                    <div v-if="stateByItemId[item.itemId].fileNames.length > 0" class="preview-files">
-                      <div
-                          v-for="(name, idx) in stateByItemId[item.itemId].fileNames"
-                          :key="idx"
-                          class="preview-file-item"
-                      >
+                    <div v-if="(stateByItemId[item.itemId]?.images || []).length > 0" class="preview-files">
+                    <div v-for="(img, idx) in (stateByItemId[item.itemId]?.images || [])" :key="img.imageId || idx" class="preview-file-item">
                         <a
-                            :href="stateByItemId[item.itemId].previewUrls[idx]"
+                            :href="img.imageUrl"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="preview-file-name link-preview"
                         >
-                          {{ name }}
+                          <img :src="img.imageUrl" class="preview-thumb" :alt="img.imageName || '預覽圖片'" style="max-width:40px;max-height:40px;margin-right:8px;vertical-align:middle;" />
                         </a>
+                        <input v-model="img.imageName" class="image-name-input" :placeholder="img.originalFileName || '未提供名稱'" />
                         <button type="button" class="remove-file-btn" @click="removeFile(item.itemId, idx)">刪除</button>
                       </div>
                     </div>
@@ -308,15 +304,42 @@ function toPlain(obj) {
 
 // 寫入草稿
 function saveDraft() {
+  // 只儲存純文字欄位，不儲存 images/selectedPhotos/base64
+  // 過濾 stateByItemId
+  const minimalStateByItemId = {};
+  Object.keys(stateByItemId).forEach(k => {
+    const s = stateByItemId[k];
+    minimalStateByItemId[k] = {
+      qty: s.qty || 0,
+      // 只保留 filePaths/pendingFiles/remoteUrls 這些非 base64 欄位（如有必要）
+      filePaths: Array.isArray(s.filePaths) ? s.filePaths.slice() : [],
+      pendingFiles: Array.isArray(s.pendingFiles) ? [] : [], // 不存檔案物件
+      remoteUrls: Array.isArray(s.remoteUrls) ? s.remoteUrls.slice() : [],
+      // 不存 images/selectedPhotos/base64
+    };
+  });
+  // 過濾 addedItems
+  const minimalAddedItems = Array.isArray(addedItems.value)
+    ? addedItems.value.map(it => ({
+        itemId: it.itemId,
+        catalogItem: it.catalogItem,
+        qtySummary: it.qtySummary
+        // 不存 images
+      }))
+    : [];
   const payload = {
     form: toPlain(form),
-    stateByItemId: toPlain(stateByItemId),
-    addedItems: toPlain(addedItems.value),
+    stateByItemId: minimalStateByItemId,
+    addedItems: minimalAddedItems,
     currentType: currentType.value,
     ts: Date.now()
+  };
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+  } catch (e) {
+    // QuotaExceededError 或其他錯誤
+    console.warn('saveDraft failed:', e);
   }
-  // NOTE: localStorage 可能在隱身模式或 quota 滿時失敗，caller 可包 try/catch
-  localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
 }
 
 // 載入草稿
@@ -457,14 +480,14 @@ const typeOptions = computed(() => Object.keys(variantsByType.value))
 const stateByItemId = reactive({})
 function ensureItemState(itemId) {
   if (!stateByItemId[itemId]) {
-    stateByItemId[itemId] = { qty: 0, fileNames: [], previewUrls: [], filePaths: [], pendingFiles: [], remoteUrls: [] }
+    stateByItemId[itemId] = { qty: 0, images: [], filePaths: [], pendingFiles: [], remoteUrls: [], selectedPhotos: [] }
   } else {
     const s = stateByItemId[itemId]
-    s.fileNames = Array.isArray(s.fileNames) ? s.fileNames : []
-    s.previewUrls = Array.isArray(s.previewUrls) ? s.previewUrls : []
+    s.images = Array.isArray(s.images) ? s.images : []
     s.filePaths = Array.isArray(s.filePaths) ? s.filePaths : []
     s.pendingFiles = Array.isArray(s.pendingFiles) ? s.pendingFiles : []
     s.remoteUrls = Array.isArray(s.remoteUrls) ? s.remoteUrls : []
+    s.selectedPhotos = Array.isArray(s.selectedPhotos) ? s.selectedPhotos : []
   }
   return stateByItemId[itemId]
 }
@@ -489,17 +512,28 @@ const totalPhotoCount = computed(() =>
 const addedItems = ref([])
 // 【方法/事件處理】彙整已選家具（只追加新項目，不覆蓋）
 function addItem() {
-  // 允許重複加入：每次按下都 snapshot 目前所有 qty>0 的項目並追加
+  addedItems.value = []; // 先清空，避免累積舊資料
   for (const item of furnitureList.value) {
-    const s = stateByItemId[item.itemId]
-    if (!s || s.qty <= 0) continue
-    const unit = item.type === '床架' ? '個' : '張'
+    if (!item.itemId) {
+      console.warn('家具 itemId 為 null/undefined，item:', item)
+      continue
+    }
+    const s = ensureItemState(item.itemId);
+    if (!s || s.qty <= 0) continue;
+    // 取 remoteUrls 作為 images
+    const images = (s.remoteUrls || []).map((url, idx) => ({
+      imageUrl: url,
+      imageName: s.images[idx]?.imageName || ''
+    }))
+    const unit = item.type === '床架' ? '個' : '張';
     addedItems.value.push({
       itemId: item.itemId,
       catalogItem: { type: item.type },
-      qtySummary: `${item.itemName} x ${s.qty} ${unit}`
-    })
+      qtySummary: `${item.itemName} x ${s.qty} ${unit}`,
+      images: images
+    });
   }
+  console.log('addItem後的addedItems:', addedItems.value)
 }
 // 分組顯示：同類型第一筆顯示類型，其後同類型行僅縮排顯示內容
 const addedItemsDisplay = computed(() => {
@@ -521,18 +555,24 @@ const itemSummaryText = computed(() => {
 function removeItem(i) { addedItems.value.splice(i, 1) }
 
 /* 數量調整：同時處理刪減時的檔案對齊 */
-function incQty(itemId) { ensureItemState(itemId).qty++ }
+function incQty(itemId) {
+  const s = ensureItemState(itemId)
+  s.qty++
+}
+
 function decQty(itemId) {
   const s = ensureItemState(itemId)
   if (s.qty > 0) {
     s.qty--
-    if (s.fileNames.length > s.qty) {
-      s.fileNames = s.fileNames.slice(0, s.qty)
-      s.previewUrls = s.previewUrls.slice(0, s.qty)
-      s.filePaths = s.filePaths ? s.filePaths.slice(0, s.qty) : []
+
+    const imgs = s.images || []      // ← 新增安全防呆
+    if (imgs.length > s.qty) {
+      s.images = imgs.slice(0, s.qty)
+      s.filePaths = (s.filePaths || []).slice(0, s.qty)
     }
   }
 }
+
 // 新增：清除單一家具（數量歸零＋清空檔案＋移除快照）
 function clearItem(itemId){
   const s = stateByItemId[itemId]
@@ -540,10 +580,9 @@ function clearItem(itemId){
   // 若之前有錯誤提示移除
   if(errors.photosByItem[itemId]) delete errors.photosByItem[itemId]
   // 釋放所有預覽 URL
-  try { s.previewUrls.forEach(u=>{ try{ URL.revokeObjectURL(u) }catch{} }) } catch {}
+  try { (s.images || []).forEach(u=>{ try{ URL.revokeObjectURL(u.imageUrl) }catch{} }) } catch {}
   s.qty = 0
-  s.fileNames = []
-  s.previewUrls = []
+  s.images = []
   s.filePaths = []
   s.pendingFiles = []
   s.remoteUrls = []
@@ -560,42 +599,27 @@ function clearItem(itemId){
 
 /* 圖片上傳：限制檔型/大小，上傳至 Supabase Storage，保存 publicUrl 與原檔名 */
 async function onFileChange(e, itemId) {
-  const state = ensureItemState(itemId)
-  const required = state.qty
-  if (!required) return
-  const files = Array.from(e.target.files || []).slice(0, required)
-  // 清除舊的（避免累積）
-  // 釋放舊物件URL
-  state.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
-  state.fileNames = []
-  state.previewUrls = []
-  state.pendingFiles = []
-  state.remoteUrls = [] // 尚未真正上傳
-  for (const file of files) {
-    if (!isValidImageFile(file)) continue
-    const objUrl = URL.createObjectURL(file)
-    state.pendingFiles.push(file)
-    state.fileNames.push(file.name)
-    state.previewUrls.push(objUrl)
-  }
-  // 若使用者選的檔案少於需求數量，可提示（不改 errors.photosByItem 讓 validateForm 處理）
-  try { e.target.value = '' } catch {}
+  const s = ensureItemState(itemId)
+  const files = Array.from(e.target.files || [])
+  files.forEach(file => {
+    if (!isValidImageFile(file)) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      s.images.push({
+        imageId: Math.random().toString(36).slice(2),
+        imageUrl: reader.result,
+        imageName: file.name,
+        originalFileName: file.name
+      })
+      s.pendingFiles.push(file) // 關鍵：同步 push 到 pendingFiles
+    }
+    reader.readAsDataURL(file)
+  })
 }
 
 /* 刪除單一已上傳紀錄（此處不直接刪雲端檔案，僅移除 UI 與 payload） */
 function removeFile(itemId, idx) {
-  const s = ensureItemState(itemId)
-  if (!s) return
-  const n = s.previewUrls.length
-  if (idx < 0 || idx >= n) return
-  // 釋放物件 URL
-  try { URL.revokeObjectURL(s.previewUrls[idx]) } catch {}
-  s.previewUrls.splice(idx, 1)
-  s.fileNames.splice(idx, 1)
-  s.pendingFiles.splice(idx, 1)
-  // remoteUrls / filePaths 僅在送出後才有，這裡不一定存在
-  if (Array.isArray(s.remoteUrls)) s.remoteUrls.splice(idx, 1)
-  if (Array.isArray(s.filePaths)) s.filePaths.splice(idx, 1)
+  stateByItemId[itemId].images.splice(idx, 1)
 }
 
 // =========================
@@ -698,26 +722,39 @@ async function submitApplication() {
     alert('部分照片上傳失敗，請重試。\n' + uploadErrorsCollect.join('\n'))
     return
   }
-  // 整理 payload 使用 remoteUrls
-  const items = []
-  for (const item of furnitureList.value) {
-    const s = stateByItemId[item.itemId]
-    if (s && s.qty > 0) {
-      items.push({
-        furnitureItemId: item.itemId,
-        itemName: item.itemName,
-        quantity: s.qty,
-        photos: s.remoteUrls.slice(0, s.qty),
-        type: item.type
-      })
-    }
+  // 送出前防呆：明確檢查 addedItems 是否有無效 itemId
+  const invalidItems = addedItems.value.filter(it =>
+    !it.itemId || it.itemId === 'null' || it.itemId === 'undefined' || isNaN(Number(it.itemId))
+  );
+  if (invalidItems.length > 0) {
+    alert('有無效的家具 ID：' + invalidItems.map(it => it.itemId).join(', ') + '，請重新選擇家具品項。');
+    return;
   }
-  const totalItemsCount = items.reduce((sum, it) => sum + (it.quantity || 0), 0)
+  // 構建 items payload，只 map 有效 itemId
+  const items = addedItems.value
+    .filter(addedItem => {
+      return typeof addedItem.itemId === 'number' && !isNaN(addedItem.itemId)
+        || (typeof addedItem.itemId === 'string' && addedItem.itemId !== '' && addedItem.itemId !== 'null' && addedItem.itemId !== 'undefined' && !isNaN(Number(addedItem.itemId)));
+    })
+    .map(addedItem => ({
+      furnitureItemId: Number(addedItem.itemId),
+      quantity: stateByItemId[addedItem.itemId]?.qty || 0,
+      images: (stateByItemId[addedItem.itemId]?.remoteUrls || []).map((url, idx) => ({
+        imageUrl: url,
+        imageName: (stateByItemId[addedItem.itemId]?.images[idx]?.imageName || '')
+      }))
+    }));
+  console.log('送出前 items payload:', items)
+  if (items.length === 0) {
+    alert('請先選擇家具並添加到已選清單')
+    return
+  }
+  // 整理 payload 使用 remoteUrls
   const payload = {
     userId: form.userId,
     stationId: form.stationId,
     requestedDate: form.requestDate,
-    totalItems: totalItemsCount,
+    totalItems: items.reduce((sum, it) => sum + (it.quantity || 0), 0),
     suggestedVehicle: 'FLATBED',
     status: 'SUBMITTED',
     items,
@@ -725,17 +762,23 @@ async function submitApplication() {
   }
   try {
     const data = await createApplication(payload)
-    const appId = data.applicationId || data.id
-    if (!appId) { alert('後端回應缺少申請單編號'); return }
-    const stationLabel = (stationOptions.value.find(s => s.value === form.stationId)?.label) || form.stationId
-    const draft = { stationId: form.stationId, stationLabel, address: form.address || '', requestedDate: form.requestDate, items: payload.items }
-    sessionStorage.setItem(`caseDraft:${appId}`, JSON.stringify(draft))
-    sessionStorage.setItem('lastAppId', appId)
-    // 釋放所有物件 URL
-    Object.values(stateByItemId).forEach(s => s.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} }))
-    resetForm()
-    router.push(`/case-created/${appId}`)
+    // 新增：如果 response status 為 201，直接視為成功
+    if (data && (data.applicationId || data.id)) {
+      const appId = data.applicationId || data.id
+      const stationLabel = (stationOptions.value.find(s => s.value === form.stationId)?.label) || form.stationId
+      const draft = { stationId: form.stationId, stationLabel, address: form.address || '', requestedDate: form.requestDate, items: payload.items }
+      sessionStorage.setItem(`caseDraft:${appId}`, JSON.stringify(draft))
+      sessionStorage.setItem('lastAppId', appId)
+      Object.values(stateByItemId).forEach(s => (s.images || []).forEach(u => { try { URL.revokeObjectURL(u.imageUrl) } catch {} }))
+      resetForm()
+      router.push(`/case-created/${appId}`)
+      return
+    }
+    // 若 response 沒有 applicationId/id，才視為失敗
+    alert('後端回應缺少申請單編號');
+    return
   } catch (err) {
+    console.error('申請送出失敗:', err?.response || err)
     const msg = err?.response?.data?.message || '申請送出失敗，請稍後再試。'
     alert(msg)
   }
@@ -756,8 +799,8 @@ function resetForm() {
   form.requestDate = ''
   Object.keys(stateByItemId).forEach(k => {
     const s = stateByItemId[k]
-    s.previewUrls.forEach(u => { try { URL.revokeObjectURL(u) } catch {} })
-    s.qty = 0; s.fileNames = []; s.previewUrls = []; s.filePaths = []; s.pendingFiles = []; s.remoteUrls = []
+    s.images.forEach(u => { try { URL.revokeObjectURL(u.imageUrl) } catch {} })
+    s.qty = 0; s.images = []; s.filePaths = []; s.pendingFiles = []; s.remoteUrls = []
   })
   addedItems.value = []
   clearErrors()
@@ -892,7 +935,7 @@ onMounted(async () => {
     loadDraft()
   } catch (e) {
     console.error('初始化失敗', e)
-    alert('初始化失敗，請��新整理或稍後再試')
+    alert('初始化失敗，請重新整理或稍後再試')
   }
 })
 
@@ -1273,4 +1316,17 @@ window.addEventListener('beforeunload', saveDraft)
 .upload-section-title{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:16px; margin:0 0 12px; }
 .upload-section-name{ font-weight:700; }
 .upload-section-qty{ font-weight:500; color:#000; }
+
+.image-name-input {
+  border: 1px solid #C7CFDA;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 14px;
+  margin-right: 8px;
+  min-width: 120px;
+}
+.preview-thumb {
+  border-radius: 3px;
+  border: 1px solid #eee;
+}
 </style>

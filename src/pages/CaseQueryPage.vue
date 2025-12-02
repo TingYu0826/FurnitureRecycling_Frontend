@@ -3,7 +3,7 @@
   <div class="query-page-layout">
     <main class="query-content">
       <h1 class="page-title">案件查詢內容</h1>
-      <p class="page-desc">要查詢所申請之大型廢家具案件處理狀態，可以使用關鍵字進行查詢。</p>
+      <p class="page-desc">要查詢所申請之大型廢家具案件處理狀態，可使用關鍵字進行查詢。</p>
 
       <section class="query-outer-box">
         <div class="search-block">
@@ -63,17 +63,18 @@
                   <div class="case-info-value">
                     <template v-if="c.items && c.items.length">
                       <ul class="item-list">
-                        <li v-for="(item, iidx) in c.items" :key="iidx" class="item-line">{{ item }}</li>
-                      </ul>
-                      <!-- 於同一區塊顯示對應的項目圖片 -->
-                      <div v-if="c.photos && c.photos.length" class="photo-gallery" style="margin-top:8px">
-                        <div v-for="(photo, pidx) in c.photos" :key="pidx" class="photo-item">
-                          <div class="photo-box uploaded">
-                            <img :src="photo.url" :alt="'照片' + (pidx+1)" class="photo-image" @error="handleImageError" />
+                        <li v-for="(item, iidx) in c.items" :key="iidx" class="item-line">
+                          {{ item.itemName }} x {{ item.quantity }}
+                          <div v-if="(item.images || []).length > 0" class="photo-gallery" style="margin-top:8px">
+                            <div v-for="image in item.images" :key="image.imageId || image.imageUrl" class="case-image-block">
+                              <img :src="image.imageUrl" class="case-image" :alt="image.imageName || '案件圖片'" />
+                              <div class="image-name">
+                                {{ image.imageName || "未提供名稱" }}
+                              </div>
+                            </div>
                           </div>
-                          <!-- 移除顯示文字：照片 {{ pidx+1 }} -->
-                        </div>
-                      </div>
+                        </li>
+                      </ul>
                     </template>
                     <template v-else>
                       <button class="btn-load-items" type="button" :disabled="c._loadingItems" @click="loadItemsForCard(c)">
@@ -133,7 +134,7 @@ import DispatchProgress from '@/components/common/DispatchProgress.vue'
 // =========================
 // 【API 匯入】案件查詢、站點查詢
 // =========================
-import { getApplicationById, getAllApplications, getApplicationItems } from '@/api/applications.js'
+import { getApplicationById, getAllApplications } from '@/api/applications.js'
 import { fetchStationDetail } from '@/api/stations.js'
 import { supabase } from '@/api/supabaseClient.js'
 import { authState } from '@/stores/loginState.js'
@@ -248,7 +249,6 @@ async function toViewItem(data){
     location: '',
     pickupDate: '—',
     items: [],
-    photos: [],
     dispatchProgress: [],
     expanded: false,
     _hasItems: Array.isArray(data.items) && data.items.length>0,
@@ -287,9 +287,11 @@ async function toViewItem(data){
   // 物品與照片（如果列表已帶 items 則即時轉換；否則保留懶載入）
   const rawItems = Array.isArray(data.items) ? data.items : (Array.isArray(readDraft(id)?.items) ? readDraft(id).items : [])
   if(rawItems.length){
-    const { lines, photos } = toItemStringsAndPhotos(rawItems)
-    item.items = lines
-    item.photos = photos
+    item.items = rawItems.map(it => ({
+      itemName: it.itemName || it.name || it.furnitureName || '項目',
+      quantity: it.quantity ?? it.qty ?? 1,
+      images: Array.isArray(it.images) ? it.images : []
+    }))
     item._hasItems = true
   }
   return item
@@ -546,4 +548,27 @@ img{max-width:100%;height:auto;display:block}
 
 .btn-load-items{background:#0057B8;color:#fff;border:1px solid #0057B8;border-radius:4px;padding:8px 12px;cursor:pointer}
 .btn-load-items:disabled{background:#B0BEC5;border-color:#B0BEC5;cursor:not-allowed}
+
+.case-image-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 16px;
+  margin-bottom: 12px;
+}
+.case-image {
+  width: 64px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #C7CFDA;
+  background: #F5F7FA;
+}
+.image-name {
+  font-size: 14px;
+  color: #0057B8;
+  margin-top: 4px;
+  text-align: center;
+  word-break: break-word;
+}
 </style>

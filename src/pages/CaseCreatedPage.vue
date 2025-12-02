@@ -25,7 +25,7 @@
             <div class="case-row top-align">
               <span class="case-label">項目圖片：</span>
               <div class="case-value">
-                <div v-if="view.photos.length === 0" class="photo-gallery">
+                <div v-if="!view.items.length" class="photo-gallery">
                   <div class="photo-item">
                     <div class="photo-box">
                       <div class="photo-placeholder-text">尚無圖片</div>
@@ -33,11 +33,15 @@
                   </div>
                 </div>
                 <div v-else class="photo-gallery">
-                  <div v-for="(photoUrl, idx) in view.photos" :key="idx" class="photo-item">
-                    <div class="photo-box uploaded">
-                      <img :src="photoUrl" :alt="`項目圖片 ${idx + 1}`" class="photo-image" @error="handleImageError" />
+                  <div v-for="item in view.items" :key="item.itemId" class="photo-item">
+                    <div v-for="image in item.images" :key="image.imageId" class="case-image-block">
+                      <div class="photo-box uploaded">
+                        <img :src="image.imageUrl" :alt="image.imageName || '項目圖片'" class="photo-image" @error="handleImageError" />
+                      </div>
+                      <div class="image-name">
+                        {{ image.imageName || "未提供名稱" }}
+                      </div>
                     </div>
-                    <div class="photo-label">圖片 {{ idx + 1 }}</div>
                   </div>
                 </div>
               </div>
@@ -59,13 +63,11 @@
               <span class="case-value">{{ view.pickupDate }}</span>
             </div>
 
-            <!-- 清運時段：已移除，依需求不顯示 -->
-
             <div class="case-row last-row">
               <span class="case-label">清運項目：</span>
               <div class="case-value">
                 <ul class="item-list">
-                  <li v-for="(item, idx) in view.items" :key="idx" class="item-line">{{ item }}</li>
+                  <li v-for="item in view.items" :key="item.itemId" class="item-line">{{ item.itemName }} x {{ item.quantity }}</li>
                 </ul>
               </div>
             </div>
@@ -98,7 +100,6 @@ import ScrollTopButton from '../components/common/ScrollTopButton.vue'
 // 【API 匯入】案件查詢、站點查詢
 // =========================
 import { getApplicationById } from '@/api/applications.js' // 取得案件資料
-import { fetchStationDetail } from '@/api/stations.js'     // 取得站點詳細
 
 // =========================
 // 【響應式】路由、狀態、錯誤、資料
@@ -115,8 +116,7 @@ const view = reactive({
   applyTime: '',   // 申請時間
   location: '',    // 清運定點
   pickupDate: '',  // 預約清運日期
-  items: [],       // 清運項目摘要
-  photos: []       // 項目圖片
+  items: []       // 清運項目摘要
 })
 
 // =========================
@@ -604,5 +604,28 @@ function handleImageError(event) {
     min-height:38px;
     font-size:13px;
   }
+}
+
+.case-image-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 16px;
+  margin-bottom: 12px;
+}
+.case-image {
+  width: 64px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #C7CFDA;
+  background: #F5F7FA;
+}
+.image-name {
+  font-size: 14px;
+  color: #0057B8;
+  margin-top: 4px;
+  text-align: center;
+  word-break: break-word;
 }
 </style>
