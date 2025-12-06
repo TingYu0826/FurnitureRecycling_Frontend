@@ -2,15 +2,18 @@
   <!-- 導覽列區塊，訪客（未登入）專用 -->
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 品牌群組：Logo + AI 檢測連結 -->
+      <!-- 左邊：只放 LOGO -->
       <div class="brand-group">
         <!-- 左邊 LOGO 與標題，點擊回首頁 -->
         <RouterLink to="/" class="logo-link">
           <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
           <span class="logo-text">家具回收通</span>
         </RouterLink>
+      </div>
 
-        <!-- AI 檢測按鈕：桌機與手機都顯示，不放進漢堡選單 -->
+      <!-- 右邊：AI 檢測按鈕 + 登入（桌機） + 漢堡（手機） -->
+      <div class="right-group">
+        <!-- AI 檢測按鈕：桌機與手機都顯示，不放進漢堡 -->
         <RouterLink
             :to="{ name: 'AiConsult' }"
             class="ai-consult-link"
@@ -18,26 +21,26 @@
         >
           AI檢測可回收家具類型
         </RouterLink>
+
+        <!-- 桌機版登入按鈕 -->
+        <nav class="menu desktop-only">
+          <RouterLink to="/login" class="menu-link login-pill">
+            登入 ｜ 註冊
+          </RouterLink>
+        </nav>
+
+        <!-- 手機版漢堡按鈕（只在手機顯示） -->
+        <button
+            class="hamburger mobile-only"
+            @click="toggleMenu"
+            :class="{ active: isMenuOpen }"
+            aria-label="開啟選單"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
       </div>
-
-      <!-- 手機版漢堡按鈕（只在手機顯示） -->
-      <button
-          class="hamburger mobile-only"
-          @click="toggleMenu"
-          :class="{ active: isMenuOpen }"
-          aria-label="開啟選單"
-      >
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-
-      <!-- 桌機版登入按鈕 -->
-      <nav class="menu desktop-only">
-        <RouterLink to="/login" class="menu-link login-pill">
-          登入 ｜ 註冊
-        </RouterLink>
-      </nav>
     </div>
 
     <!-- 下方分隔線 -->
@@ -147,11 +150,18 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
-/* 品牌群組：Logo + AI 檢測 */
+/* 左側品牌群組：Logo */
 .brand-group {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* 右側：AI 按鈕 + 登入 + 漢堡 */
+.right-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 /* 左側 LOGO 區（品牌） */
@@ -232,12 +242,8 @@ onBeforeUnmount(() => {
   height: 2px;
   background: #0057b8;
   border-radius: 2px;
-  /* 不做 transform 動畫，只保留基本線條 */
   transition: opacity 0.25s ease;
 }
-
-/* 不再定義 .hamburger.active 的 transform
-   → 點擊時不會變叉叉，只是開關側邊攔 */
 
 /* 分隔線 */
 .divider-line {
@@ -384,7 +390,11 @@ onBeforeUnmount(() => {
     display: block;
   }
 
-  /* AI 按鈕在手機上縮小一點，仍留在導覽列 */
+  .right-group {
+    gap: 8px;
+  }
+
+  /* AI 按鈕在手機上縮小一點，仍留在導覽列右側 */
   .ai-consult-link {
     font-size: 12px;
     padding: 4px 6px;

@@ -1,14 +1,17 @@
 <template>
   <header class="navbar-wrap">
     <div class="navbar">
-      <!-- 左側：Logo + AI 檢測 -->
+      <!-- 左側：只放 Logo -->
       <div class="brand-group">
         <RouterLink to="/" class="logo-link">
           <img src="@/assets/navbar/logo.png" alt="網站Logo" class="logo-img" />
           <span class="logo-text">家具回收通</span>
         </RouterLink>
+      </div>
 
-        <!-- AI 檢測按鈕：桌機＋手機都顯示，緊貼 LOGO -->
+      <!-- 右側：AI 按鈕 + 桌機選單 + 手機漢堡 -->
+      <div class="right-group">
+        <!-- AI 檢測按鈕：桌機＋手機都顯示，固定在右側 -->
         <RouterLink
             :to="{ name: 'AiConsult' }"
             class="ai-consult-link"
@@ -16,51 +19,55 @@
         >
           AI檢測可回收家具類型
         </RouterLink>
+
+        <!-- 桌機版選單 -->
+        <nav class="menu desktop-only">
+          <RouterLink
+              to="/apply"
+              class="menu-link"
+              :class="{ active: $route.path === '/apply' }"
+          >
+            清運申請
+            <div class="indicator" v-if="$route.path === '/apply'"></div>
+          </RouterLink>
+
+          <RouterLink
+              to="/cases"
+              class="menu-link"
+              :class="{ active: $route.path === '/cases' }"
+          >
+            案件查詢
+            <div class="indicator" v-if="$route.path === '/cases'"></div>
+          </RouterLink>
+
+          <RouterLink
+              to="/profile"
+              class="profile-link"
+              :class="{ active: $route.path === '/profile' }"
+          >
+            <span v-if="isMember">
+              您好，{{ displayName }}
+            </span>
+            <span v-else>
+              登入 ｜ 註冊
+            </span>
+            <div class="indicator" v-if="$route.path === '/profile'"></div>
+          </RouterLink>
+
+          <button class="menu-pill" v-if="isMember" @click="logout">登出</button>
+        </nav>
+
+        <!-- 手機版選單按鈕 -->
+        <button
+            class="mobile-menu-btn mobile-only"
+            @click="toggleMobileMenu"
+            aria-label="開啟選單"
+        >
+          <span class="burger-line"></span>
+          <span class="burger-line"></span>
+          <span class="burger-line"></span>
+        </button>
       </div>
-
-      <!-- 桌機版選單 -->
-      <nav class="menu desktop-only">
-        <RouterLink
-            to="/apply"
-            class="menu-link"
-            :class="{ active: $route.path === '/apply' }"
-        >
-          清運申請
-          <div class="indicator" v-if="$route.path === '/apply'"></div>
-        </RouterLink>
-
-        <RouterLink
-            to="/cases"
-            class="menu-link"
-            :class="{ active: $route.path === '/cases' }"
-        >
-          案件查詢
-          <div class="indicator" v-if="$route.path === '/cases'"></div>
-        </RouterLink>
-
-        <RouterLink
-            to="/profile"
-            class="profile-link"
-            :class="{ active: $route.path === '/profile' }"
-        >
-          <span v-if="isMember">
-            您好，{{ displayName }}
-          </span>
-          <span v-else>
-            登入 ｜ 註冊
-          </span>
-          <div class="indicator" v-if="$route.path === '/profile'"></div>
-        </RouterLink>
-
-        <button class="menu-pill" v-if="isMember" @click="logout">登出</button>
-      </nav>
-
-      <!-- 手機版選單按鈕 -->
-      <button class="mobile-menu-btn mobile-only" @click="toggleMobileMenu" aria-label="開啟選單">
-        <span class="burger-line"></span>
-        <span class="burger-line"></span>
-        <span class="burger-line"></span>
-      </button>
     </div>
 
     <div class="divider-line"></div>
@@ -82,13 +89,12 @@
             ✕
           </button>
 
-          <!-- 內容區 -->
+          <!-- 內容區（不放 AI，AI 固定在上方導覽列右側） -->
           <div class="mobile-menu-content">
             <div class="mobile-title-row">
               <span class="mobile-logo-text">家具回收通</span>
             </div>
 
-            <!-- 功能項目：不放 AI，AI 固定在 LOGO 旁 -->
             <RouterLink
                 to="/apply"
                 class="mobile-item"
@@ -243,7 +249,9 @@ onBeforeUnmount(() => {
 /* ===== 外層結構 ===== */
 .navbar-wrap {
   position: fixed;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   background-color: #ffffff;
   z-index: 1000;
   font-family: "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
@@ -263,31 +271,39 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
-/* 左側：Logo + AI 按鈕 */
+/* 左側：Logo */
 .brand-group {
-  display:flex;
-  align-items:center;
-  gap:4px;
-  flex:0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+/* 右側：AI 按鈕 + 桌機選單 + 手機漢堡 */
+.right-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 0 0 auto;
 }
 
 /* Logo 區 */
-.logo-link{
+.logo-link {
   display:flex;
   align-items:center;
   gap:6px;
   text-decoration:none;
   white-space:nowrap;
 }
-.logo-img{ width:42px; height:auto; }
-.logo-text{
+.logo-img { width:42px; height:auto; }
+.logo-text {
   font-size:28px;
   font-weight:700;
   color:#0057B8;
   line-height:1.2;
 }
 
-/* AI 檢測按鈕 */
+/* AI 檢測按鈕（右側） */
 .ai-consult-link {
   font-size:14px;
   font-weight:600;
@@ -304,14 +320,15 @@ onBeforeUnmount(() => {
 }
 
 /* 桌機版選單 */
-.menu{
+.menu {
   display:flex;
   align-items:center;
   gap:24px;
   font-size:20px;
   font-weight:600;
 }
-.menu-link,.profile-link{
+.menu-link,
+.profile-link {
   position:relative;
   color:#0057B8;
   text-decoration:none;
@@ -320,44 +337,80 @@ onBeforeUnmount(() => {
   transition:color .2s ease;
   white-space:nowrap;
 }
-.menu-link:hover,.profile-link:hover{ color:#0071d9; }
+.menu-link:hover,
+.profile-link:hover {
+  color:#0071d9;
+}
 
-.profile-link{ color:#000; font-weight:500; font-size:18px; }
-.profile-link.active{ color:#0057B8; font-weight:700; }
+.profile-link {
+  color:#000;
+  font-weight:500;
+  font-size:18px;
+}
+.profile-link.active {
+  color:#0057B8;
+  font-weight:700;
+}
 
 /* Active 指示線 */
-.menu-link .indicator,.profile-link .indicator{
-  position:absolute; bottom:-8px; left:50%;
+.menu-link .indicator,
+.profile-link .indicator {
+  position:absolute;
+  bottom:-8px;
+  left:50%;
   transform:translateX(-50%);
-  width:80%; height:3px; background:#0057B8; border-radius:2px;
+  width:80%;
+  height:3px;
+  background:#0057B8;
+  border-radius:2px;
   animation:slideIn .3s ease;
 }
-@keyframes slideIn{
-  from{transform:translateX(-50%) scaleX(0)}
-  to{transform:translateX(-50%) scaleX(1)}
+@keyframes slideIn {
+  from { transform:translateX(-50%) scaleX(0) }
+  to   { transform:translateX(-50%) scaleX(1) }
 }
 
 /* 登出按鈕（桌機） */
-.menu-pill{
-  background:#0057B8; color:#fff; border:none; border-radius:6px;
-  padding:10px 16px; font-size:18px; font-weight:600; cursor:pointer;
+.menu-pill {
+  background:#0057B8;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+  padding:10px 16px;
+  font-size:18px;
+  font-weight:600;
+  cursor:pointer;
 }
-.menu-pill:hover{ filter:brightness(1.05); }
+.menu-pill:hover { filter:brightness(1.05); }
 
 /* 分隔線 */
-.divider-line{
+.divider-line {
   border-top:1px solid #1a1a1a20;
   margin:16px 20px 0;
   height:0;
 }
 
 /* 手機版漢堡按鈕 */
-.mobile-menu-btn{
-  background:#0057B8; color:#fff; border:none; border-radius:6px;
-  padding:10px 12px; display:flex; flex-direction:column; justify-content:center;
-  gap:6px; min-width:44px; min-height:40px; cursor:pointer;
+.mobile-menu-btn {
+  background:#0057B8;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:6px;
+  min-width:44px;
+  min-height:40px;
+  cursor:pointer;
 }
-.burger-line{ width:24px; height:2px; background:#fff; border-radius:1px; }
+.burger-line {
+  width:24px;
+  height:2px;
+  background:#fff;
+  border-radius:1px;
+}
 
 /* ========== 手機全螢幕浮層選單（右側側邊欄） ========== */
 .mobile-menu-overlay {
@@ -368,8 +421,6 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: flex-end;
 }
-
-/* 浮層主面板 */
 .mobile-menu-panel {
   width: 100%;
   max-width: 420px;
@@ -383,8 +434,6 @@ onBeforeUnmount(() => {
   position: relative;
   animation: slide-in 0.25s ease-out;
 }
-
-/* 關閉按鈕（右上角 X） */
 .mobile-close-btn {
   position: absolute;
   top: 16px;
@@ -399,17 +448,15 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-/* 內容佈局：這裡開始跟 Guest 對齊，但加上置中設定 */
+/* 手機內容佈局 */
 .mobile-menu-content {
   margin-top: 12px;
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  align-items: center;      /* 整柱水平置中 */
+  align-items: center;
 }
-
-/* 上方標題列 */
 .mobile-title-row {
   margin-top: 20px;
   width: 100%;
@@ -420,11 +467,11 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: #0057b8;
   display: inline-block;
-  padding-left: 4px;     /* 覺得太貼邊可以微調縮排 */
+  padding-left: 4px;
 }
 
-/* 手機版選單項目：文字置中 */
-.mobile-item{
+/* 手機版選單項目 */
+.mobile-item {
   position:relative;
   text-decoration:none;
   color:#0057B8;
@@ -433,18 +480,25 @@ onBeforeUnmount(() => {
   width: 100%;
   text-align: center;
 }
-.mobile-item:hover{ color:#0071d9; }
-.mobile-indicator{
-  position:absolute; top:50%; right:0; transform:translateY(-50%);
-  width:4px; height:20px; background:#0057B8; border-radius:2px; animation:slideInMobile .3s ease;
+.mobile-item:hover { color:#0071d9; }
+.mobile-indicator {
+  position:absolute;
+  top:50%;
+  right:0;
+  transform:translateY(-50%);
+  width:4px;
+  height:20px;
+  background:#0057B8;
+  border-radius:2px;
+  animation:slideInMobile .3s ease;
 }
-@keyframes slideInMobile{
-  from{transform:translateY(-50%) scaleY(0)}
-  to{transform:translateY(-50%) scaleY(1)}
+@keyframes slideInMobile {
+  from { transform:translateY(-50%) scaleY(0) }
+  to   { transform:translateY(-50%) scaleY(1) }
 }
 
-/* 會員問候文字：置中 */
-.mobile-hello{
+/* 會員問候文字 */
+.mobile-hello {
   color:#000;
   font-size:16px;
   font-weight:500;
@@ -452,40 +506,48 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-/* 手機版登出按鈕：置中 */
-.mobile-logout-btn{
-  background:#0057B8; color:#fff; border:none; border-radius:6px;
-  padding:10px 16px; font-size:16px; font-weight:600;
+/* 手機版登出按鈕 */
+.mobile-logout-btn {
+  background:#0057B8;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+  padding:10px 16px;
+  font-size:16px;
+  font-weight:600;
   cursor:pointer;
   align-self: center;
-  width: 100%;             /* ← 你要變寬主要改這裡 */
-  max-width: 260px;       /* ← 上限避免在大螢幕太長 */
-  margin: 8px auto 0;     /* ← 自動置中 */
-  text-align: center;     /* ← 字置中 */
+  width: 100%;
+  max-width: 260px;
+  margin: 8px auto 0;
+  text-align: center;
 }
 
 /* RWD 控制 */
-.desktop-only{ display:flex; }
-.mobile-only{ display:none; }
+.desktop-only { display:flex; }
+.mobile-only  { display:none; }
 
-@media (max-width: 768px){
-  .navbar{ padding:12px 16px 0; gap:8px; }
+@media (max-width: 768px) {
+  .navbar {
+    padding:12px 16px 0;
+    gap:8px;
+  }
 
-  .brand-group{
+  .brand-group {
     min-width:0;
     gap:4px;
   }
 
-  .logo-link{
+  .logo-link {
     flex: 1 1 auto;
     min-width: 0;
     gap: 8px;
   }
-  .logo-img{
+  .logo-img {
     width: 28px;
     flex-shrink: 0;
   }
-  .logo-text{
+  .logo-text {
     font-size: 22px;
     white-space: nowrap;
     overflow: hidden;
@@ -494,17 +556,25 @@ onBeforeUnmount(() => {
     display: block;
   }
 
-  .ai-consult-link{
+  .right-group {
+    gap: 8px;
+  }
+
+  .ai-consult-link {
     font-size: 12px;
     padding: 4px 6px;
   }
 
-  .mobile-menu-btn{ flex: 0 0 auto; }
+  .mobile-menu-btn {
+    flex: 0 0 auto;
+  }
 
-  .desktop-only{ display:none; }
-  .mobile-only{ display:flex; }
+  .desktop-only { display:none; }
+  .mobile-only  { display:flex; }
 
-  .divider-line{ margin-top:12px; }
+  .divider-line {
+    margin-top:12px;
+  }
 
   .mobile-menu-panel {
     width: 80%;
@@ -514,19 +584,44 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 400px){
-  .navbar{ padding:10px 12px 0; gap:8px; }
-  .logo-text{ font-size:20px; }
-  .ai-consult-link{
+@media (max-width: 400px) {
+  .navbar {
+    padding:10px 12px 0;
+    gap:8px;
+  }
+  .logo-text {
+    font-size:20px;
+  }
+  .ai-consult-link {
     font-size:11px;
     padding:3px 5px;
   }
-  .mobile-menu-btn{ min-width:40px; min-height:36px; padding:8px 10px; gap:5px; }
-  .burger-line{ width:20px; height:2px; }
-  .mobile-menu-panel{ padding:10px 12px 12px; gap:12px; font-size:16px; }
-  .mobile-item{ padding:6px 0; font-size:16px; }
-  .mobile-hello{ font-size:14px; }
-  .mobile-logout-btn{ font-size:14px; padding:8px 12px; }
+  .mobile-menu-btn {
+    min-width:40px;
+    min-height:36px;
+    padding:8px 10px;
+    gap:5px;
+  }
+  .burger-line {
+    width:20px;
+    height:2px;
+  }
+  .mobile-menu-panel {
+    padding:10px 12px 12px;
+    gap:12px;
+    font-size:16px;
+  }
+  .mobile-item {
+    padding:6px 0;
+    font-size:16px;
+  }
+  .mobile-hello {
+    font-size:14px;
+  }
+  .mobile-logout-btn {
+    font-size:14px;
+    padding:8px 12px;
+  }
 }
 
 /* 浮層淡入動畫 */
@@ -551,4 +646,3 @@ onBeforeUnmount(() => {
   }
 }
 </style>
-
