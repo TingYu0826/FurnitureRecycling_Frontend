@@ -623,7 +623,7 @@ const placementSummaryText = computed(() => {
   if (Number.isNaN(d.getTime())) return ''
   const prev = new Date(d); prev.setDate(d.getDate() - 1)
   const prevStr = formatDateLocal(prev)
-  return `於 ${form.requestDate} 請將家具放置於「${stationLabel}」。\n並請在 ${prevStr} 17:00 前完成家具放置。`
+  return `請將家具放置於「${stationLabel}」。\n並在 ${prevStr} 17:00 前完成家具放置。`
 })
 
 // =========================
