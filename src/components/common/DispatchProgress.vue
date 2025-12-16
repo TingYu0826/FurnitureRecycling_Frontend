@@ -20,7 +20,7 @@
       <!-- 收合/展開按鈕 -->
       <div class="dispatch-collapse-row">
         <button type="button" class="btn-collapse" @click="toggle">
-          {{ localExpanded ? '收合 ▲' : '展開 ▼' }}
+          {{ localExpanded ? '收合 ▲' : '派車進度詳情 ▼' }}
         </button>
       </div>
     </div>
