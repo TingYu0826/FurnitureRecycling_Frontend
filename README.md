@@ -49,6 +49,13 @@ npm run build
 - **路由管理**: Vue Router
 - **狀態管理**: Pinia (stores)
 - **樣式**: CSS3
+- **型別系統**: JSDoc 註解（含範型標註）
+
+## 範型使用說明
+
+本專案使用 JSDoc 範型標註來提供型別提示和文件說明。詳細資訊請參考：
+- 📖 [範型使用說明（中文）](./GENERICS_USAGE.md)
+- 📖 [Generics Usage Documentation (English)](./GENERICS_USAGE_EN.md)
 
 ## 目前完成功能
 - ✅ 首頁版面設計
